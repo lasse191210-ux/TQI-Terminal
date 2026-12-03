@@ -1,7 +1,10 @@
 # Lädt die verzögerten Optionsketten von CBOE und speichert eine schlanke Fassung für das TQI Terminal.
 # Format: {"sym","t","spot","meta",{...},"exps":{"YYMMDD[A]":[[call(1/0), strike, oi, volumen, iv, delta, gamma, preis], ...]}}
 # "A" am Verfall = AM-Abrechnung (SPX/NDX-Monatsoptionen), sonst Abrechnung zum Handelsschluss.
-import json, os, re, time, urllib.request
+import gzip, json, os, re, time, urllib.request
+HDR = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+       "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", "Accept-Encoding": "gzip",
+       "Origin": "https://www.cboe.com", "Referer": "https://www.cboe.com/"}
 SYMS = os.environ.get("SYMS", "IBIT SPY QQQ IWM _SPX _NDX MSTR COIN").split()
 os.makedirs("out", exist_ok=True)
 pat = re.compile(r"^([A-Z]+)(\d{6})([CP])(\d{8})$")
@@ -14,12 +17,17 @@ def num(v, n):
         return 0
 for s in SYMS:
     name = s.strip("_")
-    url = f"https://cdn.cboe.com/api/global/delayed_quotes/options/{s}.json"
     raw = None
-    for attempt in range(3):
+    for attempt in range(4):
+        # CBOE liefert seit Ende 2026 nur noch mit Referer/Origin von cboe.com (sonst 403 von Cloudflare)
+        url = f"https://{'cdn-api' if attempt < 3 else 'cdn'}.cboe.com/api/global/delayed_quotes/options/{s}.json"
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (TQI Terminal data job)"})
-            raw = json.load(urllib.request.urlopen(req, timeout=90))
+            req = urllib.request.Request(url, headers=HDR)
+            with urllib.request.urlopen(req, timeout=90) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding", "") == "gzip":
+                    body = gzip.decompress(body)
+            raw = json.loads(body)
             break
         except Exception as e:
             print("Fehler", s, attempt, e); time.sleep(5)
