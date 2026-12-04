@@ -313,6 +313,10 @@ th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--accent)}
 .card .v.warn{color:var(--warn)}
 /* S3CSS-END */
 </style>
+<style>.gp .pdup{padding:2px 7px;font-size:11px;color:var(--muted)}.tqsrc{font-size:11px;color:var(--muted);white-space:nowrap;align-self:center;margin-left:6px}.tqsrc.dl{color:var(--warn)}</style>
+<style>.gp .psel{padding:2px 6px;font-size:11px;max-width:150px}.ndp-info{grid-column:1/-1;font-size:11px;color:var(--muted);padding:0 2px}</style>
+<style>.dvwrap{overflow:auto;max-height:100%}.dvt{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}.dvt th,.dvt td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.dvt th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600;z-index:1}.dvt th:first-child,.dvt td:first-child{text-align:left}.dvt tr.atm td{border-top:1px solid var(--fg);border-bottom:1px solid var(--fg)}.dvt tr.atm td:first-child{font-weight:700}</style>
+<style>@media (min-width:1360px){#kpis{grid-template-columns:repeat(8,minmax(0,1fr))}}</style>
 </head>
 <body>
 <header>
@@ -1475,7 +1479,7 @@ function checkAlerts(added){
   }
   if(n){ alerts=alerts.slice(0,300); if(S.view!=="alerts") unseenAlerts+=n; if(S.alSound) beep(); renderSide(); }
 }
-function toast(html){ const el=document.createElement("div"); el.className="toast"; el.innerHTML=html; $("toasts").prepend(el); setTimeout(()=>el.remove(),7000); while($("toasts").children.length>4) $("toasts").lastChild.remove(); }
+function toast(html){ const box=$("toasts"), el=document.createElement("div"); el.className="toast"; el.innerHTML=html; box.prepend(el); setTimeout(()=>el.remove(),6000); while(box.children.length>2) box.lastChild.remove(); }
 function renderAlerts(){
   $("al-count").textContent = alerts.length? fmtNum(alerts.length)+" Einträge":"";
   $("al-t").innerHTML = alerts.map(({t,why})=>`<tr class="click" data-inst="${esc(t.inst)}"><td>${fmtTime(t.ts)}</td><td class="l">${esc(why)}</td><td class="l">${vb(t)}${esc(t.inst)}</td><td class="${t.side==="buy"?"pos":"neg"}">${t.side.toUpperCase()}</td><td>${fmtNum(t.amt,1)}</td><td>${fmtUsd(t.prem)}</td><td>${t.iv?t.iv.toFixed(1)+"%":"–"}</td><td>${fmtNum(t.idx)}</td></tr>`).join("")
@@ -1769,6 +1773,7 @@ function optsHtml(p){
     if(o.type==="seg") return `<span class="seg pseg">${o.vals.map(([val,l])=>`<button data-po="${o.key}" data-pv="${val}" aria-pressed="${String(v)===String(val)}">${l}</button>`).join("")}</span>`;
     if(o.type==="exp") return `<select class="chip pexp" data-po="${o.key}" data-all="${o.all?1:0}" aria-label="Verfall"></select>`;
     if(o.type==="num") return `<label class="chip">${o.label} <input class="num pnum" data-po="${o.key}" type="number" step="${o.step}" min="0" value="${v||100000}" style="width:76px;background:transparent;border:0;color:var(--fg)"></label>`;
+    if(o.type==="sel") return `<select class="chip psel" data-po="${o.key}" aria-label="${o.label||o.key}">${o.vals.map(([val,l])=>`<option value="${val}"${String(v)===String(val)?" selected":""}>${l}</option>`).join("")}</select>`;
     return ""; }).join("");
 }
 function buildPanel(p){
@@ -1779,7 +1784,7 @@ function buildPanel(p){
     if(kind==="n") return `<div class="note" id="${id}"></div>`;
     if(kind==="t"){ const head = extra && extra[0]==="#" ? `<thead id="${id}-h"></thead>` : `<thead>${TH[extra]||""}</thead>`; return `<div class="tw fill"><table>${head}<tbody id="${id}"></tbody></table></div>`; }
     return `<div id="${id}" ${extra||""}></div>`; }).join("");
-  el.innerHTML = `<div class="ph"><span class="grip" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span><h2>${esc(def.n)}</h2><span class="popts">${optsHtml(p)}</span><button class="iconbtn pdel" title="Panel entfernen" aria-label="Panel entfernen">✕</button></div><div class="pbody">${body}</div><span class="rsz" title="Größe ändern" aria-hidden="true"></span>`;
+  el.innerHTML = `<div class="ph"><span class="grip" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span><h2>${esc(def.n)}</h2><span class="popts">${optsHtml(p)}</span><button class="iconbtn pdup" title="Panel kopieren (z. B. für ein anderes Symbol)" aria-label="Panel kopieren">⧉</button><button class="iconbtn pdel" title="Panel entfernen" aria-label="Panel entfernen">✕</button></div><div class="pbody">${body}</div><span class="rsz" title="Größe ändern" aria-hidden="true"></span>`;
   return el;
 }
 const ro = typeof ResizeObserver!=="undefined" ? new ResizeObserver(es=>es.forEach(e=>{ const c=echarts.getInstanceByDom(e.target); if(c) c.resize(); })) : null;
@@ -4533,7 +4538,9 @@ function imRecord(){
   for(const b of lb){ if(b.strike<spot*0.88 || b.strike>spot*1.12) continue; let o=m.get(b.strike); if(!o){ o=[0,0,0,0]; m.set(b.strike,o); }
     o[0]+=exposureOf(b,"gex"); o[1]+=exposureOf(b,"dex"); o[2]+=exposureOf(b,"vex"); o[3]+=exposureOf(b,"chex"); }
   const ks=[...m.keys()].sort((a,b)=>a-b), col=i=>ks.map(k=>Math.round(m.get(k)[i]));
-  L.push({t:now, s:Math.round(spot*100)/100, k:ks, g:col(0), d:col(1), v:col(2), c:col(3)});
+  const e=[]; try{ for(const ex of expiries(lb)){ const T=dte(ex); if(!(T>0.02) || T>400) continue; const a=atmIv(lb,ex), w=wings(lb,ex); if(!(a>0)) continue; const ts=parseExp(ex);
+      e.push([ex, ts, +a.toFixed(3), w? +w.rr.toFixed(3) : 0, w? +(((w.c+w.p)/2)-a).toFixed(3) : 0]); } }catch(x){}
+  L.push({t:now, s:Math.round(spot*100)/100, k:ks, g:col(0), d:col(1), v:col(2), c:col(3), e});
   const cut=now-72*3600e3; let i=0; while(i<L.length && L[i].t<cut) i++; if(i) L.splice(0,i);
   if(now-IM.saved>120e3){ IM.saved=now; IDB.set(imKey(),L); } }
 const _snapGexIM = snapshotGex; snapshotGex = function(){ _snapGexIM(); try{ imRecord(); }catch(e){} };
@@ -4689,7 +4696,7 @@ const nf2 = v => v==null||!isFinite(v)?"–":fmtNum(v, v<1000?2:0);
 /* ---------- CBOE-Daten laden (GitHub, Ersatz jsDelivr, Zwischenspeicher IndexedDB) ---------- */
 const CB_SYM = [["IBIT","IBIT · Bitcoin-ETF"],["SPX","SPX · S&P 500"],["SPY","SPY · S&P 500 ETF"],["QQQ","QQQ · Nasdaq-100 ETF"],["NDX","NDX · Nasdaq-100"],["IWM","IWM · Russell 2000"],["MSTR","MSTR · Strategy"],["COIN","COIN · Coinbase"]];
 const CB = {d:{}, at:{}, busy:{}, err:{}, src:{}, px:{}, pxBusy:{}};
-const CB_URLS = s => ["https://raw.githubusercontent.com/lasse191210-ux/TQI-Terminal/cboe-data/"+s+".json", "https://cdn.jsdelivr.net/gh/lasse191210-ux/TQI-Terminal@cboe-data/"+s+".json"];
+const CB_URLS = s => window.TQI_LOCAL? ["/api/cboe/"+s+".json"] : ["https://raw.githubusercontent.com/lasse191210-ux/TQI-Terminal/cboe-data/"+s+".json", "https://cdn.jsdelivr.net/gh/lasse191210-ux/TQI-Terminal@cboe-data/"+s+".json"];
 function cbPrep(j){
   const rows=[], exps=[];
   for(const ek of Object.keys(j.exps||{})){ const am=ek.length>6, ymd=ek.slice(0,6), expTs=cbExpTs(ymd,am); exps.push({e:ek, ymd, am, expTs});
@@ -5061,7 +5068,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>.zdf{display:flex;flex-wrap
 S.ndView??="drift"; S.ndExp??="all"; S.ndMon??="all"; S.ndCombo??=0; S.ndCvd??=0; S.ndVcum??="cum";
 const ND = {sel:null, list:[], ms:3e5, cvd:{k:"", t:[], v:[], at:0, busy:0}, zr:0};
 V3.netflow = P2("Net Drift","Netto-Prämie von Calls und Puts über das Zeitfenster, wie bei Quant Data",
-  '<div class="form">'+seg3("k3","pnfInt",[[1,"1m"],[5,"5m"],[15,"15m"],[30,"30m"],[60,"1h"]])+seg3("k3","ndView",[["drift","Net Drift"],["flow","Net Flow"]])+seg3("k3","pnfMode",[["prem","Premium"],["vol","Kontrakte"]])+seg3("k3","pnfShow",[["both","Calls + Puts"],["net","Netto"]])+'</div>'
+  '<div class="form">'+(window.TQI_LOCAL?'<span class="lbl3">Symbol</span>'+seg3("k3","ndSym",[["cur","= oben"]].concat(TQI_LOCAL.syms.map(x=>[x.sym,x.sym])))+'<span class="lbl3"></span>':"")+seg3("k3","pnfInt",[[1,"1m"],[5,"5m"],[15,"15m"],[30,"30m"],[60,"1h"]])+seg3("k3","ndView",[["drift","Net Drift"],["flow","Net Flow"]])+seg3("k3","pnfMode",[["prem","Premium"],["vol","Kontrakte"]])+seg3("k3","pnfShow",[["both","Calls + Puts"],["net","Netto"]])+'</div>'
   +'<div class="form"><span class="lbl3">Verfall</span>'+seg3("k3","ndExp",[["all","Alle"],["0","0DTE"],["7","bis 7 T"],["30","bis 30 T"]])+'<span class="lbl3">Moneyness</span>'+seg3("k3","ndMon",[["all","Alle"],["otm","OTM"],["itm","ITM"]])
   +'<span class="lbl3">Kombi-Trades</span>'+seg3("k3","ndCombo",[[0,"ohne"],[1,"mit"]])+'<span class="lbl3">CVD</span>'+seg3("k3","ndCvd",[[1,"An"],[0,"Aus"]])+'<span class="lbl3">Volumen unten</span>'+seg3("k3","ndVcum",[["cum","kumuliert"],["bar","je Intervall"]])+'</div>'
   +'<div class="cards" id="c-nd-cards"></div><div class="chart" id="c-nd" style="height:min(76vh,680px)"></div><div id="nd-tr"></div>'
@@ -5145,6 +5152,376 @@ function ndTrades(){ const el=$("nd-tr"); if(!el) return; if(ND.sel==null){ if(e
   if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
 document.addEventListener("click",e=>{ if(e.target.closest("[data-ndclose]")){ ND.sel=null; ndTrades(); } });
 R3.netflow = (lb,lv,list) => renderND(list);
+
+/* ====================== TQI lokal: Net Drift je Symbol, Panels kopieren ====================== */
+if(!("TQM" in window)) window.TQM=1;
+const TQX = {d:{}, busy:{}, at:{}, sel:{}};
+const tqSyms = () => window.TQI_LOCAL? (TQI_LOCAL.syms||[]).map(x=>x.sym) : ["BTC","ETH"];
+const tqSymOf = v => (!v || v==="cur") ? S.cur : v;
+const tqIsCboe = s => !!(window.TQI_LOCAL && TQI_LOCAL.cboe[s]);
+// Trades eines anderen Symbols (für Panels mit eigenem Symbol), alle 15 s nachgeladen
+TQX.list = function(sym){
+  const now=Date.now(), need=windowStart(); let d=TQX.d[sym]; if(!d) d=TQX.d[sym]={rows:[], ids:new Set(), last:0, from:Infinity, st:""};
+  if(!TQX.busy[sym] && (now-(TQX.at[sym]||0)>15000 || need<d.from)) TQX.load(sym, need);
+  const r=d.rows; let i=0; while(i<r.length && r[i].ts<need) i++; let L=i? r.slice(i) : r;
+  return S.filterAll? L.filter(passFilter) : L;
+};
+TQX.load = async function(sym, need){
+  if(!window.TQI_LOCAL) return TQX.loadDeribit(sym, need);
+  TQX.busy[sym]=1; TQX.at[sym]=Date.now(); const d=TQX.d[sym];
+  try{
+    const full = need<d.from, from = full? need : Math.max(need, d.last-60e3);
+    const r = await fetch("/api/trades?sym="+encodeURIComponent(sym)+"&from="+from, {cache:"no-store"}); if(!r.ok) return;
+    const j = await r.json(); if(full){ d.rows=[]; d.ids=new Set(); d.from=need; }
+    let add=0;
+    for(const x of j.rows||[]){ const id="c"+x[0]; if(d.ids.has(id)) continue; const ins=parseInst(x[2]); if(!ins) continue; d.ids.add(id);
+      const side=x[3]>0?"buy":"sell", amt=+x[4], price=+x[5], idx=+x[7];
+      d.rows.push({id, venue:"deribit", ts:+x[1], inst:x[2], ...ins, side, amt, price, mark:price, prem:price*amt*idx, iv:+x[6], idx, block:false, combo:"", agg:+x[8]||0, bull:(ins.cp==="C")===(side==="buy"), sweep:0}); add++; }
+    if(add){ d.rows.sort((a,b)=>a.ts-b.ts); d.last=d.rows[d.rows.length-1].ts; }
+    if(d.rows.length>400000){ d.rows=d.rows.slice(-300000); d.ids=new Set(d.rows.map(t=>t.id)); }
+    d.st=j.status||"";
+  }catch(e){} finally{ TQX.busy[sym]=0; scheduleRender(); }
+};
+TQX.loadDeribit = async function(sym, need){
+  TQX.busy[sym]=1; TQX.at[sym]=Date.now(); const d=TQX.d[sym];
+  try{
+    const full = need<d.from; let start = full? need : Math.max(need, d.last-60e3), guard=0;
+    if(full){ d.rows=[]; d.ids=new Set(); d.from=need; }
+    while(guard++<200){
+      const r = await rpc("public/get_last_trades_by_currency_and_time",{currency:sym,kind:"option",start_timestamp:start,end_timestamp:Date.now(),count:1000,sorting:"asc"});
+      for(const t of r.trades||[]){ const id="d"+t.trade_id; if(d.ids.has(id)) continue; const ins=parseInst(t.instrument_name); if(!ins) continue; d.ids.add(id);
+        d.rows.push({id, venue:"deribit", ts:t.timestamp, inst:t.instrument_name, ...ins, side:t.direction, amt:t.amount, price:t.price, mark:t.mark_price, prem:t.price*t.amount*t.index_price, iv:t.iv, idx:t.index_price, block:!!t.block_trade_id, combo:t.combo_id||"", agg:0, bull:(ins.cp==="C")===(t.direction==="buy"), sweep:0}); }
+      if(!r.has_more || !(r.trades||[]).length) break;
+      const last=r.trades[r.trades.length-1].timestamp; start = last===start? last+1 : last;
+    }
+    d.rows.sort((a,b)=>a.ts-b.ts); if(d.rows.length) d.last=d.rows[d.rows.length-1].ts;
+    if(d.rows.length>400000){ d.rows=d.rows.slice(-300000); d.ids=new Set(d.rows.map(t=>t.id)); }
+    d.st="Deribit live";
+  }catch(e){} finally{ TQX.busy[sym]=0; scheduleRender(); }
+};
+// Net Drift in ein Panel zeichnen (eigene Ids über REMAP, Klick zeigt die Trades im selben Panel)
+function ndDraw(list, sym){
+  const c=ch("ndp-c"); if(!c) return;
+  const ms=(+S.pnfInt||5)*60e3, vol=S.pnfMode==="vol", net=S.pnfShow==="net", flowV=S.ndView==="flow", M=TQM||1;
+  const L=list.filter(ndPass), bk=new Map();
+  for(const t of L){ const k=Math.floor(t.ts/ms)*ms; let b=bk.get(k); if(!b){ b={c:0,p:0,cv:0,pv:0,px:0}; bk.set(k,b); }
+    const s=t.side==="buy"?1:-1; if(t.cp==="C"){ b.c+=s*t.prem; b.cv+=s*t.amt/M; } else { b.p+=s*t.prem; b.pv+=s*t.amt/M; } if(t.idx) b.px=t.idx; }
+  const ks=[...bk.keys()].sort((a,b)=>a-b); let cc=0, cp=0, prev=null; const C=[], P=[], N=[], X=[], V=[], cross=[];
+  for(const k of ks){ const b=bk.get(k), vc=vol?b.cv:b.c, vp=vol?b.pv:b.p; cc+=vc; cp+=vp;
+    if(flowV){ C.push([k,vc]); P.push([k,vp]); N.push([k,vc-vp]); } else { C.push([k,cc]); P.push([k,cp]); N.push([k,cc-cp]); }
+    const dd=cc-cp; if(prev!=null && dd!==0 && (prev<0)!==(dd<0)) cross.push([k,(cc+cp)/2,dd>0?1:0]); if(dd!==0) prev=dd;
+    if(b.px) X.push([k,b.px]); V.push([k,b.cv-b.pv]); }
+  const f=v=>vol? fmtNum(v,Math.abs(v)<10?1:0)+" Kontr." : fmtUsd(v), lc=cross[cross.length-1], el=$("ndp-cards"), cb=tqIsCboe(sym);
+  const st=cb && TQX.d[sym] ? TQX.d[sym].st : "";
+  if(el){ const fs=cb?(st.match(/Flow seit [0-9:]+ ET/)||[""])[0]:"";
+    const h=cardH(sym+" · Calls netto",sgn3(cc,f),"Käufe − Verkäufe",cls3(cc))+cardH("Puts netto",sgn3(cp,f),"Käufe − Verkäufe",cls3(-cp))
+      +cardH("Calls − Puts",sgn3(cc-cp,f),cc-cp>0?"bullischer Flow":cc-cp<0?"bärischer Flow":"neutral",cls3(cc-cp))
+      +`<div class="ndp-info">${sym} ${X.length?fmtNum(X[X.length-1][1],2):"–"} · Kreuzung ${lc?fmtTime(lc[0]).slice(0,5)+" ("+(lc[2]?"Calls über Puts":"Puts über Calls")+")":"–"} · ${fmtNum(L.length)} Trades · ${cb?"CBOE 15 Min. verzögert, Flow geschätzt"+(fs?" · "+fs:""):window.TQI_LOCAL?"ATAS live":"Deribit live"}</div>`;
+    if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
+  const o=base(), PC=css("--pos"), NC=css("--neg"), acc=css("--accent"), mut=css("--muted"), ln=css("--line");
+  const axl={color:mut,fontSize:10.5}, grd=col=>new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:rgba3(col,.28)},{offset:1,color:rgba3(col,0)}]);
+  const top=[];
+  if(flowV){ if(net) top.push({name:"Calls − Puts",type:"bar",data:N.map(([k,v])=>({value:[k,v],itemStyle:{color:v>=0?PC:NC}})),barMaxWidth:10});
+    else top.push({name:"Calls netto",type:"bar",data:C,itemStyle:{color:PC},barMaxWidth:8},{name:"Puts netto",type:"bar",data:P,itemStyle:{color:NC},barMaxWidth:8}); }
+  else { if(net) top.push({name:"Calls − Puts",type:"line",data:N,showSymbol:false,lineStyle:{color:acc,width:2.2},itemStyle:{color:acc},areaStyle:{color:grd(acc)}});
+    else top.push({name:"Calls netto",type:"line",data:C,showSymbol:false,lineStyle:{color:PC,width:2.2},itemStyle:{color:PC}},{name:"Puts netto",type:"line",data:P,showSymbol:false,lineStyle:{color:NC,width:2.2},itemStyle:{color:NC}},
+      {name:"Kreuzung",type:"scatter",data:cross.map(([k,y,u])=>({value:[k,y],itemStyle:{color:u?PC:NC,borderColor:css("--panel"),borderWidth:1.5}})),symbolSize:9,z:6}); }
+  if(top.length) top[0].markLine={symbol:"none",silent:true,data:[{yAxis:0,label:{show:false},lineStyle:{color:mut,type:"solid",width:1,opacity:.6}}]};
+  let a=0; const cum=V.map(([k,v])=>[k,a+=v]), ar=col=>({color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:rgba3(col,.55)},{offset:1,color:rgba3(col,.25)}])});
+  const kn=sym+" Kurs";
+  const sers=[...top,{name:kn,type:"line",yAxisIndex:1,data:X,showSymbol:false,lineStyle:{color:mut,width:1.2},itemStyle:{color:mut}},
+    {name:"Netto-Kontrakte",type:"line",xAxisIndex:1,yAxisIndex:2,data:cum.map(([k,v])=>[k,Math.max(v,0),v]),showSymbol:false,lineStyle:{color:PC,width:1.4},itemStyle:{color:PC},areaStyle:{...ar(PC),origin:"auto"}},
+    {name:"Netto-Kontrakte",type:"line",xAxisIndex:1,yAxisIndex:2,data:cum.map(([k,v])=>[k,Math.min(v,0),v]),showSymbol:false,lineStyle:{color:NC,width:1.4},itemStyle:{color:NC},areaStyle:{...ar(NC),origin:"auto"}}];
+  const legend=[...new Set(sers.filter(s=>s.name!=="Kreuzung").map(s=>s.name))];
+  c.setOption({backgroundColor:"transparent",animation:false,textStyle:o.textStyle,axisPointer:{link:[{xAxisIndex:"all"}]},
+    legend:{top:2,left:"center",itemWidth:12,itemHeight:8,textStyle:{color:mut,fontSize:10.5},data:legend},
+    grid:[{left:58,right:58,top:28,height:"58%"},{left:58,right:58,top:"74%",bottom:24}],
+    tooltip:{...o.tooltip,trigger:"axis",axisPointer:{type:"cross",label:{show:false}},formatter:ps=>{ if(!ps||!ps.length) return ""; const t=ps[0].value[0]; let h=`${sym} · ${fmtDT(t)} – ${new Date(t+ms).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"})}`;
+      const seen=new Set(); for(const p of ps){ if(p.seriesName==="Kreuzung"||seen.has(p.seriesName)) continue; seen.add(p.seriesName); const v=p.value.length>2? p.value[2] : p.value[1];
+        h+=`<br>${p.marker}${p.seriesName}: <b>${p.seriesName===kn?fmtNum(v,2):p.seriesName==="Netto-Kontrakte"?(v>0?"+":"")+fmtNum(v,Math.abs(v)<10?1:0):sgn3(v,f)}</b>`; }
+      return h+"<br><span style='opacity:.7'>Klick zeigt die Trades</span>"; }},
+    xAxis:[{type:"time",gridIndex:0,axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{show:false},splitLine:{show:false}},
+      {type:"time",gridIndex:1,axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,hideOverlap:true},splitLine:{show:false}}],
+    yAxis:[{type:"value",gridIndex:0,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>vol?fmtNum(v):fmtUsd(v)},splitLine:{lineStyle:{color:ln,opacity:.6}}},
+      {type:"value",gridIndex:0,scale:true,position:"right",axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>fmtNum(v)},splitLine:{show:false}},
+      {type:"value",gridIndex:1,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>fmtNum(v)},splitLine:{lineStyle:{color:ln,opacity:.4}},splitNumber:2}],
+    dataZoom:[{type:"inside",xAxisIndex:[0,1],filterMode:"none"}],
+    series:sers},true);
+  const trId=(REMAP&&REMAP["ndp-tr"])||"ndp-tr";
+  c.__ndp={list:L, ms, tr:trId, sym, f};
+  if(!c.__ndpOn){ c.__ndpOn=1; c.getZr().on("click",e=>{ const s=c.__ndp; if(!s) return; const pt=[e.offsetX,e.offsetY], g=c.containPixel({gridIndex:0},pt)?0:c.containPixel({gridIndex:1},pt)?1:-1; if(g<0) return;
+    const ts=c.convertFromPixel({xAxisIndex:g},pt[0]); if(!isFinite(ts)) return; TQX.sel[s.tr]=Math.floor(ts/s.ms)*s.ms; ndpTrades(s); }); }
+  ndpTrades(c.__ndp);
+}
+function ndpTrades(s){ const el=document.getElementById(s.tr); if(!el) return; const a=TQX.sel[s.tr]; if(a==null){ if(el.innerHTML) el.innerHTML=""; el.__h=""; return; }
+  const b=a+s.ms, L=s.list.filter(t=>t.ts>=a && t.ts<b).sort((x,y)=>y.prem-x.prem), top=L.slice(0,25); let bu=0, be=0; for(const t of L){ if(t.bull) bu+=t.prem; else be+=t.prem; }
+  const head=`<div class="form" style="justify-content:space-between"><span><b>${s.sym} · ${fmtTime(a).slice(0,5)} – ${fmtTime(b).slice(0,5)}</b> · ${fmtNum(L.length)} Trades · <span class="pos">bullisch ${fmtUsd(bu)}</span> · <span class="neg">bärisch ${fmtUsd(be)}</span></span><button class="btn ghost" data-ndpclose="${s.tr}">Schließen</button></div>`;
+  const rows=top.map(t=>`<tr><td class="l">${fmtTime(t.ts)}</td><td class="l">${esc(t.inst)}${t.agg?` <small style="opacity:.6">Σ${t.agg}</small>`:""}</td><td class="${t.bull?"pos":"neg"}">${t.side==="buy"?"Kauf":"Verkauf"}</td><td>${fmtNum(t.amt/((window.TQI_LOCAL&&TQI_LOCAL.mult[s.sym])||1),1)}</td><td>${fmtUsd(t.prem)}</td><td>${t.iv?(+t.iv).toFixed(1)+" %":"–"}</td></tr>`);
+  const h=head+(rows.length? tbl3(["Zeit","Kontrakt","Seite","Kontr.","Prämie","IV"],rows,"free zdt") : `<div class="empty" style="padding:12px;color:var(--muted)">Keine Trades in diesem Intervall.</div>`);
+  if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-ndpclose]"); if(b){ delete TQX.sel[b.dataset.ndpclose]; const el=document.getElementById(b.dataset.ndpclose); if(el){ el.innerHTML=""; el.__h=""; } } });
+function renderNDP(x){ const sym=tqSymOf(S.ndSym), L= sym===S.cur? x.list : TQX.list(sym), b=S.cur; S.cur=sym; try{ ndDraw(L,sym); } finally{ S.cur=b; } }
+S.ndSym??="cur";
+{ const SV=[["cur","= oben"]].concat(tqSyms().map(s=>[s,s]));
+  PANELS.ndsym={n:"Net Drift",cat:"Flow",w:12,h:11,d:window.TQI_LOCAL?"Net Drift für NQ (live) oder SPX, NDX, SPY, QQQ (CBOE): Symbol im Panel wählen, mit ⧉ kopieren und daneben ein anderes Symbol einstellen":"Net Drift für BTC oder ETH: Symbol im Panel wählen, mit ⧉ kopieren und daneben das andere einstellen",
+    o:[{key:"ndSym",type:"sel",vals:SV,label:"Symbol"},{key:"pnfInt",type:"seg",vals:[[1,"1m"],[5,"5m"],[15,"15m"]]},{key:"ndView",type:"seg",vals:[["drift","Drift"],["flow","Flow"]]},
+       {key:"ndExp",type:"sel",vals:[["all","Alle Verfälle"],["0","0DTE"],["7","bis 7 Tage"],["30","bis 30 Tage"]],label:"Verfall"}],
+    b:[["h","ndp-cards",'class="cards"'],["c","ndp-c"],["h","ndp-tr"]], run:x=>renderNDP(x)}; }
+if(window.TQI_LOCAL){
+  // eigenes Dashboard "Net Drift US": NQ, SPX, NDX, SPY nebeneinander (einmalig angelegt)
+  if(!S.tqNdDash && Array.isArray(S.dashboards)){ S.tqNdDash=1;
+    const want=["NQ","SPX","NDX","SPY","QQQ"].map(x=>x==="NQ"?TQI_LOCAL.sym:x).filter(x=>tqSyms().includes(x)).slice(0,4);
+    if(want.length){ S.dashboards.push({id:"dnd"+Date.now().toString(36), name:"Net Drift US", panels:want.map((sy,i)=>({id:"pn"+i+Math.random().toString(36).slice(2,6),type:"ndsym",x:(i%2)*6,y:Math.floor(i/2)*11,w:6,h:11,opts:{ndSym:sy,pnfInt:5}}))}); save(); } }
+  // Hauptseite Net Drift: Symbol wählbar
+  const _R3nf=R3.netflow; R3.netflow=(lb,lv,list)=>{ const sy=tqSymOf(S.ndSym); if(sy!==S.cur){ const L=TQX.list(sy), b=S.cur; S.cur=sy; try{ renderND(L); } finally{ S.cur=b; } } else _R3nf(lb,lv,list); };
+  // Quelle neben den Symbol-Knöpfen (CBOE: Stand der Daten)
+  const tqSrc=async()=>{ const el=document.getElementById("tq-src"); if(!el) return; try{ const r=await fetch("/api/status?sym="+encodeURIComponent(S.cur),{cache:"no-store"}); const j=await r.json();
+      const cb=j.src==="CBOE", m=cb&&/Stand ([0-9:]+ ET)/.exec(j.status||""); el.textContent= cb? "CBOE · "+(m?m[1]:"lädt")+" · 15 Min. verzögert" : "ATAS live"; el.title=j.status||""; el.className="tqsrc"+(cb?" dl":""); }catch(e){} };
+  setInterval(tqSrc,15000); setTimeout(tqSrc,1500); document.addEventListener("click",e=>{ if(e.target.closest("[data-cur]")) setTimeout(tqSrc,600); });
+}
+document.addEventListener("change",e=>{ const sel=e.target.closest(".psel"); if(!sel) return; const el=sel.closest(".gp"), d=curDash(), p=d&&d.panels.find(x=>x.id===el.dataset.pid); if(!p) return; p.opts[sel.dataset.po]=sel.value; save(); renderCustom(); });
+
+/* ====================== TQI lokal: Gamma-Verlauf, Delta-Flow, Depth View, IV-Vergleiche ====================== */
+// --- New Yorker Zeit
+const tqNyF=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+function tqNy(ts){ const p={}; for(const x of tqNyF.formatToParts(new Date(ts))) p[x.type]=x.value; return {y:+p.year,m:+p.month-1,d:+p.day,h:+p.hour,mi:+p.minute,key:p.year+p.month+p.day}; }
+function tqNyMs(y,m,d,h,mi){ let t=Date.UTC(y,m,d,h+5,mi); const n=tqNy(t); return t-((n.h-h)*60+(n.mi-mi))*60e3; }
+const tqOpenMs = ts => { const n=tqNy(ts); return tqNyMs(n.y,n.m,n.d,9,30); };
+// --- GEX/IV-Verlauf vom Indikator (jede Minute, auch wenn die Seite zu war)
+const TQG={d:{},busy:{},at:{}};
+TQG.rows=function(sym){ if(!window.TQI_LOCAL) return sym===S.cur? IM.h.filter(x=>x.e) : []; let d=TQG.d[sym]; if(!d) d=TQG.d[sym]={rows:[],last:0};
+  if(window.TQI_LOCAL && !TQG.busy[sym] && Date.now()-(TQG.at[sym]||0)>60000) TQG.load(sym); return d.rows; };
+TQG.load=async function(sym){ TQG.busy[sym]=1; TQG.at[sym]=Date.now(); const d=TQG.d[sym];
+  try{ const from=d.last? d.last+1 : Date.now()-73*3600e3; const r=await fetch("/api/gexmap?sym="+encodeURIComponent(sym)+"&from="+from,{cache:"no-store"}); if(!r.ok) return; const a=await r.json();
+    let add=0; for(const x of a){ if(!x||x.t<=d.last) continue; d.rows.push(x); d.last=x.t; add++; }
+    const cut=Date.now()-74*3600e3; let i=0; while(i<d.rows.length && d.rows[i].t<cut) i++; if(i) d.rows.splice(0,i);
+    if(add){ tqMergeIM(); scheduleRender(); }
+  }catch(e){} finally{ TQG.busy[sym]=0; } };
+// fehlende Minuten in die Interval Map übernehmen (Seite war zu, Neustart …)
+function tqMergeIM(){ const d=TQG.d[S.cur]; if(!d||!d.rows.length||!IM.loaded||IM.key!==imKey()) return; const H=IM.h, have=new Set(H.map(x=>Math.floor(x.t/6e4))); let add=0;
+  for(const x of d.rows){ const m=Math.floor(x.t/6e4); if(have.has(m)||!x.g||!x.g.length) continue; have.add(m); H.push({t:x.t, s:x.s, k:x.g.map(q=>q[0]), g:x.g.map(q=>q[1])}); add++; }
+  if(add){ H.sort((p,q)=>p.t-q.t); IM.last={}; } }
+if(window.TQI_LOCAL){
+  // US-Werte: der Indikator zeichnet zur Marktzeit der Daten auf (15 Min. verzögert) – nicht doppelt im Browser
+  const _imRec=imRecord; imRecord=function(){ if(TQI_LOCAL.cboe[S.cur]) return; return _imRec(); };
+  setInterval(()=>{ TQG.rows(S.cur); tqMergeIM(); },15000); setTimeout(()=>TQG.rows(S.cur),2500);
+  const _imLoadT=imLoad; imLoad=async function(){ await _imLoadT(); try{ tqMergeIM(); scheduleRender(); }catch(e){} };
+  // Symbolwechsel: Interval-Map-Aufzeichnung des neuen Symbols laden (der Knopf ruft das ursprüngliche restart auf)
+  document.addEventListener("click",e=>{ if(!e.target.closest("[data-cur]")) return; setTimeout(()=>{ if(IM.key!==imKey()){ IM.h=[]; IM.est={sig:"",at:0,m:new Map()}; IM.last={}; imLoad(); } TQG.rows(S.cur); },300); });
+}
+// IV30 aus ATM-IV je Verfall (Varianz-Interpolation auf 30 Tage); e: [[Code, Verfall ms, ATM %, RR25, BF25], …]
+function tqIv30(e, t, f){ const pts=[]; for(const x of e||[]){ const T=(x[1]-t)/YEAR; if(T<0.5/365 || !(x[2]>0)) continue; const v=f? f(x,T) : x[2]; if(!(v>0)) continue; pts.push([T,v/100]); }
+  if(!pts.length) return null; pts.sort((a,b)=>a[0]-b[0]); const T30=30/365;
+  if(T30<=pts[0][0]) return pts[0][1]*100; if(T30>=pts[pts.length-1][0]) return pts[pts.length-1][1]*100;
+  const i=pts.findIndex(p=>p[0]>=T30), [t1,s1]=pts[i-1], [t2,s2]=pts[i], v=s1*s1*t1+(s2*s2*t2-s1*s1*t1)*(T30-t1)/(t2-t1); return Math.sqrt(Math.max(v,1e-10)/T30)*100; }
+// Aufteilung der IV30-Änderung: Zeit (Laufzeiten rücken näher) · Kurs (Sticky Strike: ATM wandert über den alten Skew) · Vola-Niveau (Rest)
+function tqWaterfall(rows, refMs){ if(!rows||rows.length<2) return null; const r1=rows[rows.length-1]; let r0=null; for(const x of rows){ if(x.t<=refMs) r0=x; else break; } if(!r0) r0=rows[0]; if(r0===r1||!r0.e||!r1.e) return null;
+  const a=tqIv30(r0.e,r0.t), b=tqIv30(r0.e,r1.t), L=Math.log(r1.s/r0.s);
+  const c=tqIv30(r0.e,r1.t,(x,T)=>{ if(x[3]==null) return x[2]; const sg=x[2]/100; return x[2]+x[3]/(1.349*sg*Math.sqrt(T))*L; });
+  const z=tqIv30(r1.e,r1.t); if([a,b,c,z].some(v=>v==null||!isFinite(v))) return null;
+  const m0=new Map(r0.e.map(x=>[x[0],x])), per=[];
+  for(const x of r1.e){ const p=m0.get(x[0]); if(!p) continue; per.push({code:x[0], exp:x[1], d:x[2]-p[2], drr:(x[3]!=null&&p[3]!=null)?x[3]-p[3]:null, now:x[2]}); }
+  return {r0,r1,a,b,c,z,per}; }
+// Kunden-Delta eines Trades in Basiswert-Einheiten (Kauf +, Verkauf −)
+function tqDelta(t){ const T=(t.expTs-t.ts)/YEAR, F=t.idx, sg=(t.iv||0)/100; if(!(T>0)||!(F>0)||!(sg>0)||!t.strike) return 0;
+  const sT=sg*Math.sqrt(T), d1=(Math.log(F/t.strike)+sg*sg*T/2)/sT, dl=t.cp==="C"? ncdf(d1) : ncdf(d1)-1; return (t.side==="buy"?1:-1)*dl*t.amt; }
+const tqList = (x,sym) => sym===S.cur? x.list : TQX.list(sym);
+const tqPx = (L,sym) => { if(sym===S.cur && spot) return spot; for(let i=L.length-1;i>=0;i--) if(L[i].idx) return L[i].idx; return null; };
+const tqNote = (id,txt) => { const n=$(id); if(n && n.__h!==txt){ n.__h=txt; n.innerHTML=txt; } };
+
+/* ---------- Delta-Flow (Kunden, kumuliert) ---------- */
+function renderDFlow(x){ const sym=tqSymOf(S.dfSym), L=tqList(x,sym).filter(ndPass), c=ch("df-c"); if(!c) return; const b=S.cur; S.cur=sym; try{
+  const ms=(+S.pnfInt||5)*60e3, bk=new Map(), M=TQM||1;
+  for(const t of L){ const d=tqDelta(t); if(!d) continue; const k=Math.floor(t.ts/ms)*ms; let o=bk.get(k); if(!o){ o={c:0,p:0,px:0}; bk.set(k,o); } const usd=d*t.idx; if(t.cp==="C") o.c+=usd; else o.p+=usd; if(t.idx) o.px=t.idx; }
+  const ks=[...bk.keys()].sort((a,b)=>a-b); let cc=0, cp=0, cn=0; const C=[], P=[], N=[], X=[];
+  for(const k of ks){ const o=bk.get(k); cc+=o.c; cp+=o.p; cn=cc+cp; C.push([k,cc]); P.push([k,cp]); N.push([k,cn]); if(o.px) X.push([k,o.px]); }
+  const px=X.length? X[X.length-1][1] : tqPx(L,sym), fut=px? cn/px/M : null, el=$("df-cards"), cb=tqIsCboe(sym);
+  if(el){ const h=cardH(sym+" · Kunden-Delta gesamt",sgn3(cn),fut!=null?"≈ "+(fut>0?"+":"")+fmtNum(fut,Math.abs(fut)<10?1:0)+" "+(cb?"Kontr. × 100 Aktien":sym+"-Futures"):"",cls3(cn))
+      +cardH("aus Calls",sgn3(cc),"Käufe +, Verkäufe −",cls3(cc))+cardH("aus Puts",sgn3(cp),"Put-Käufe = Delta −",cls3(cp))
+      +`<div class="ndp-info">Händler halten das Gegenteil (${cn>0?"short":"long"} Delta) und sichern mit ${cn>0?"Käufen":"Verkäufen"} im Basiswert ab · ${fmtNum(L.length)} Trades · ${cb?"CBOE 15 Min. verzögert, Flow geschätzt":window.TQI_LOCAL?"ATAS live":"Deribit live"}</div>`;
+    if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
+  const o=base(), PC=css("--pos"), NC=css("--neg"), acc=css("--accent"), mut=css("--muted"), ln=css("--line"), axl={color:mut,fontSize:10.5};
+  c.setOption({backgroundColor:"transparent",animation:false,textStyle:o.textStyle,legend:{top:2,left:"center",itemWidth:12,itemHeight:8,textStyle:{color:mut,fontSize:10.5}},
+    grid:{left:62,right:58,top:28,bottom:24},tooltip:{...o.tooltip,trigger:"axis",valueFormatter:v=>typeof v==="number"? (Math.abs(v)>1e4? sgn3(v) : fmtNum(v,2)) : v},
+    xAxis:{type:"time",axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,hideOverlap:true},splitLine:{show:false}},
+    yAxis:[{type:"value",axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>fmtUsd(v)},splitLine:{lineStyle:{color:ln,opacity:.6}}},
+      {type:"value",scale:true,position:"right",axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>fmtNum(v)},splitLine:{show:false}}],
+    dataZoom:[{type:"inside",filterMode:"none"}],
+    series:[{name:"Gesamt",type:"line",data:N,showSymbol:false,lineStyle:{color:acc,width:2.2},itemStyle:{color:acc},areaStyle:{color:rgba3(acc,.12)},markLine:{symbol:"none",silent:true,data:[{yAxis:0}],label:{show:false},lineStyle:{color:mut,type:"solid",opacity:.6}}},
+      {name:"Calls",type:"line",data:C,showSymbol:false,lineStyle:{color:PC,width:1.4},itemStyle:{color:PC}},
+      {name:"Puts",type:"line",data:P,showSymbol:false,lineStyle:{color:NC,width:1.4},itemStyle:{color:NC}},
+      {name:sym+" Kurs",type:"line",yAxisIndex:1,data:X,showSymbol:false,lineStyle:{color:mut,width:1.1,type:"dashed"},itemStyle:{color:mut}}]},true);
+  } finally{ S.cur=b; } }
+
+/* ---------- Depth View: Netto-Position je Strike × Verfall ---------- */
+function tqPos(L, sym, side, until){ const M=(window.TQI_LOCAL&&TQI_LOCAL.mult[sym])||1, cell=new Map(), exps=new Map(), now=Date.now();
+  for(const t of L){ if(!t.strike||t.expTs<=now||(until!=null&&t.ts>until)) continue; if(t.combo && !+S.ndCombo) continue; const q=(t.side==="buy"?1:-1)*t.amt/M;
+    const v= side==="C"? (t.cp==="C"?q:0) : side==="P"? (t.cp==="P"?q:0) : (t.cp==="C"?q:-q); if(!v) continue;
+    const k=t.exp+"|"+t.strike; cell.set(k,(cell.get(k)||0)+v); if(!exps.has(t.exp)) exps.set(t.exp,t.expTs); }
+  return {cell, exps}; }
+function tqStrikesAround(L, px, n){ const ks=[...new Set(L.map(t=>t.strike).filter(Boolean))].sort((a,b)=>a-b); if(!ks.length||!px) return ks.slice(-2*n);
+  let i=0, bd=Infinity; ks.forEach((k,j)=>{ const d=Math.abs(k-px); if(d<bd){ bd=d; i=j; } }); return ks.slice(Math.max(0,i-n), Math.min(ks.length,i+n+1)); }
+function renderDepth(x){ const sym=tqSymOf(S.dvSym), L=tqList(x,sym), side=S.dvSide||"cp", n=+S.dvN||10, el=$("dv-t"); if(!el) return;
+  const {cell, exps}=tqPos(L,sym,side), px=tqPx(L,sym), ex=[...exps.entries()].sort((a,b)=>a[1]-b[1]).slice(0,8).map(e=>e[0]);
+  const ks=tqStrikesAround(L.filter(t=>exps.has(t.exp)), px, n).sort((a,b)=>b-a); let mx=0;
+  for(const k of ks) for(const e of ex){ const v=cell.get(e+"|"+k); if(v) mx=Math.max(mx,Math.abs(v)); }
+  const PC=css("--pos"), NC=css("--neg"), bg=v=>{ if(!v||!mx) return ""; const a=Math.min(.85,.12+.73*Math.sqrt(Math.abs(v)/mx)); return ` style="background:${rgba3(v>0?PC:NC,a)}"`; };
+  const f=v=>v? (v>0?"+":"")+fmtNum(v,Math.abs(v)<10?1:0) : "";
+  let atm=null; if(px){ let bd=Infinity; for(const k of ks){ const d=Math.abs(k-px); if(d<bd){ bd=d; atm=k; } } }
+  const head=`<tr><th>Strike</th>${ex.map(e=>`<th>${e}</th>`).join("")}<th>Summe</th></tr>`;
+  const rows=ks.map(k=>{ let sum=0; const tds=ex.map(e=>{ const v=cell.get(e+"|"+k)||0; sum+=v; return `<td${bg(v)}>${f(v)}</td>`; }).join("");
+    return `<tr${k===atm?' class="atm"':""}><td>${fmtNum(k)}${k===atm?' <small>◀ Kurs</small>':""}</td>${tds}<td class="${cls3(sum)}"><b>${f(sum)}</b></td></tr>`; }).join("");
+  const lbl= side==="C"?"Calls":side==="P"?"Puts":"Calls − Puts";
+  const h=ex.length? `<div class="dvwrap"><table class="dvt">${head}${rows}</table></div><div class="ndp-info">${sym} · Netto-Kontrakte (gekauft − verkauft) ${lbl} im Zeitfenster · grün = Kunden netto long, rot = netto short${tqIsCboe(sym)?" · CBOE, Flow geschätzt":""}</div>` : `<div class="empty" style="padding:14px;color:var(--muted)">Noch keine Trades im Zeitfenster.</div>`;
+  if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
+
+/* ---------- Breakdown je Strike: jetzt vs. vor X Minuten ---------- */
+function renderBdown(x){ const sym=tqSymOf(S.bdSym), L=tqList(x,sym), side=S.dvSide||"cp", lag=(+S.bdLag||10)*60e3, c=ch("bd-c"); if(!c) return;
+  const tEnd=L.length? L[L.length-1].ts : Date.now(), now=tqPos(L,sym,side), prev=tqPos(L,sym,side,tEnd-lag), px=tqPx(L,sym);
+  const sum=m=>{ const o=new Map(); for(const [k,v] of m.cell){ const K=+k.split("|")[1]; o.set(K,(o.get(K)||0)+v); } return o; };
+  const A=sum(now), B=sum(prev), ks=tqStrikesAround(L.filter(t=>t.strike), px, 14).sort((a,b)=>a-b);
+  const o=base(), PC=css("--pos"), NC=css("--neg"), mut=css("--muted"), ln=css("--line"), axl={color:mut,fontSize:10.5};
+  let atm=null; if(px){ let bd=Infinity; for(const k of ks){ const d=Math.abs(k-px); if(d<bd){ bd=d; atm=k; } } }
+  c.setOption({backgroundColor:"transparent",animation:false,textStyle:o.textStyle,legend:{top:2,left:"center",itemWidth:12,itemHeight:8,textStyle:{color:mut,fontSize:10.5}},
+    grid:{left:64,right:18,top:26,bottom:22},tooltip:{...o.tooltip,trigger:"axis",axisPointer:{type:"shadow"},valueFormatter:v=>(v>0?"+":"")+fmtNum(v,Math.abs(v)<10?1:0)+" Kontr."},
+    yAxis:{type:"category",data:ks.map(k=>fmtNum(k)),axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,formatter:(v,i)=>ks[i]===atm? "{a|"+v+" ◀}" : v,rich:{a:{color:css("--fg"),fontWeight:700,fontSize:10.5}}}},
+    xAxis:{type:"value",axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>fmtNum(v)},splitLine:{lineStyle:{color:ln,opacity:.5}}},
+    series:[{name:"jetzt",type:"bar",itemStyle:{color:css("--fg")},data:ks.map(k=>{ const v=A.get(k)||0; return {value:v,itemStyle:{color:v>=0?PC:NC}}; }),barMaxWidth:9,barGap:"10%"},
+      {name:"vor "+(lag/6e4)+" Min.",type:"bar",itemStyle:{color:rgba3(css("--fg"),.35)},data:ks.map(k=>{ const v=B.get(k)||0; return {value:v,itemStyle:{color:rgba3(v>=0?PC:NC,.35)}}; }),barMaxWidth:9}]},true);
+  const ch10=[...ks].map(k=>[k,(A.get(k)||0)-(B.get(k)||0)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).filter(q=>q[1]);
+  tqNote("bd-n", ch10.length? "Größte Änderung in "+(lag/6e4)+" Min.: "+ch10.map(([k,v])=>`<b>${fmtNum(k)}</b> <span class="${cls3(v)}">${v>0?"+":""}${fmtNum(v,Math.abs(v)<10?1:0)}</span>`).join(" · ") : "Keine Änderung in "+(lag/6e4)+" Min."); }
+
+/* ---------- 3D-Gamma: Strike × Zeit ---------- */
+function renderGex3d(){ const el=REMAP? (REMAP["g3-c"]? document.getElementById(REMAP["g3-c"]) : null) : document.getElementById("g3-c"); if(!el||!spot) return;
+  TQG.rows(S.cur); const H=IM.h, hrs=+S.g3H||6, ivm=(+S.g3Iv||5)*6e4, now=Date.now(), t0=now-hrs*3600e3, rng=(+S.g3Pct||3)/100;
+  const cols=[]; let last=-1; for(const r of H){ if(r.t<t0||!r.g) continue; const b=Math.floor(r.t/ivm); if(b===last) cols[cols.length-1]=r; else { cols.push(r); last=b; } }
+  if(cols.length<2){ const c0=echarts.getInstanceByDom(el); if(c0) c0.clear(); tqNote("g3-n",window.TQI_LOCAL?"Der Gamma-Verlauf wird jede Minute aufgezeichnet (vom ATAS-Indikator, auch bei geschlossener Seite). Noch zu wenig Daten.":"Der Gamma-Verlauf wird jede Minute im Browser aufgezeichnet, solange die Seite offen ist. Noch zu wenig Daten."); return; }
+  const lastR=cols[cols.length-1]; let ks=lastR.k.filter(k=>k>=spot*(1-rng)&&k<=spot*(1+rng)); if(ks.length>48){ const st=Math.ceil(ks.length/48); ks=ks.filter((k,i)=>i%st===0); }
+  const nx=cols.length, ny=ks.length, data=[]; let mn=Infinity, mx=-Infinity;
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const r=cols[i]; const q=r.k.indexOf(ks[j]); const v=q>=0? r.g[q]/1e6 : 0; mn=Math.min(mn,v); mx=Math.max(mx,v); data.push([i,j,+v.toPrecision(5)]); }
+  const am=Math.max(Math.abs(mn),Math.abs(mx))||1, lab={color:css("--muted"),fontSize:10}, tl=i=>{ const r=cols[Math.round(i)]; return r? new Date(r.t).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}) : ""; };
+  tqNote("g3-n",`${S.cur} · ${nx} Zeitpunkte × ${ny} Strikes · Netto-GEX in Mio. $ je 1 % Bewegung · positiv (hell) bremst, negativ (dunkel) beschleunigt · Maus: drehen, Rad: zoomen`);
+  if(window.__gl!==1){ gridHeat(REMAP? "g3-c" : "g3-c", cols.map((r,i)=>tl(i)), ks, (e,k,jj,ii)=>{ const r=cols[jj]; const q=r.k.indexOf(k); return q>=0? r.g[q]/1e6 : null; }, "div", v=>v.toFixed(1)+" M", "GEX (Mio. $)"); return; }
+  const c=ch("g3-c"); if(!c) return; const sig=[S.cur,nx,ny,lastR.t,hrs,ivm,rng,document.documentElement.dataset.skin].join("|"); if(c.__g3===sig) return; c.__g3=sig;
+  c.setOption({backgroundColor:"transparent",tooltip:{formatter:p=>`${tl(p.value[0])} · Strike ${fmtNum(ks[p.value[1]])}<br>GEX: <b>${(p.value[2]>0?"+":"")+p.value[2].toFixed(1)} Mio. $</b>`},
+    visualMap:{show:false,dimension:2,min:-am,max:am,inRange:{color:[css("--bear"),css("--panel-2"),css("--bull")]}},
+    xAxis3D:{type:"value",name:"Zeit",min:0,max:nx-1,axisLabel:{...lab,formatter:v=>tl(v)},nameTextStyle:lab},
+    yAxis3D:{type:"value",name:"Strike",min:0,max:Math.max(ny-1,1),axisLabel:{...lab,formatter:v=>{ const k=ks[Math.round(v)]; return k==null?"":fmtNum(k); }},nameTextStyle:lab},
+    zAxis3D:{type:"value",name:"GEX",axisLabel:{...lab,formatter:v=>Math.abs(v)>=1000? (v/1000).toFixed(1)+" B" : v.toFixed(0)+" M"},nameTextStyle:lab},
+    grid3D:{boxWidth:150,boxDepth:90,boxHeight:55,axisLine:{lineStyle:{color:css("--line")}},splitLine:{lineStyle:{color:"rgba(255,255,255,.06)"}},viewControl:{alpha:26,beta:-40,distance:innerWidth<700?360:220}},
+    series:[{type:"surface",data,shading:"color",wireframe:{show:true,lineStyle:{color:"rgba(0,0,0,.3)",width:.5}},dataShape:[ny,nx]}]},true); }
+
+/* ---------- IV30 heute vs. gestern ---------- */
+const TQV={d:{},at:{},busy:{}};
+async function tqVolLoad(sym){ TQV.busy[sym]=1; TQV.at[sym]=Date.now(); try{ const now=Date.now(); const r=await rpc("public/get_volatility_index_data",{currency:sym,start_timestamp:now-5*DAY,end_timestamp:now,resolution:"60"}); TQV.d[sym]=(r&&r.data||[]).map(d=>[d[0],d[4]]); scheduleRender(); }catch(e){} finally{ TQV.busy[sym]=0; } }
+function renderIvTd(){ const sym=tqSymOf(S.ivtSym), c=ch("ivt-c"); if(!c) return; if(!TQV.busy[sym] && Date.now()-(TQV.at[sym]||0)>60e3) tqVolLoad(sym);
+  const L=TQV.d[sym]||[], days=new Map(); for(const [t,v] of L){ if(!(v>0)) continue; const n=tqNy(t); let a=days.get(n.key); if(!a){ a=[]; days.set(n.key,a); } a.push([n.h*60+n.mi,v]); }
+  const ks=[...days.keys()].sort().reverse(), td=days.get(ks[0])||[], yd=days.get(ks[1])||[], d2=days.get(ks[2])||[];
+  const lastT=td.length? td[td.length-1][0] : null, nowV=td.length? td[td.length-1][1] : null, near=(a,m)=>{ let b=null,bd=Infinity; for(const p of a){ const d=Math.abs(p[0]-m); if(d<bd){ bd=d; b=p; } } return bd<=20? b[1] : null; };
+  const ydV=lastT!=null? near(yd,lastT) : null, hi=td.length? Math.max(...td.map(p=>p[1])) : null, lo=td.length? Math.min(...td.map(p=>p[1])) : null, el=$("ivt-cards");
+  const todayKey=tqNy(Date.now()).key, dname=k=>k? (k===todayKey? "heute" : k.slice(6,8)+"."+k.slice(4,6)+".") : "";
+  if(el){ const h=cardH(sym+" · IV30 jetzt",nowV!=null?nowV.toFixed(2):"–",lastT!=null?String(Math.floor(lastT/60)).padStart(2,"0")+":"+String(lastT%60).padStart(2,"0")+" ET":"")
+      +cardH("Vortag gleiche Zeit",ydV!=null?ydV.toFixed(2):"–",(dname(ks[1])||"")+(nowV!=null&&ydV!=null?` · <span class="${cls3(ydV-nowV)}">${nowV-ydV>0?"+":""}${(nowV-ydV).toFixed(2)} Pkt.</span>`:""))
+      +cardH("Spanne "+(dname(ks[0])||"heute"),hi!=null?lo.toFixed(2)+" – "+hi.toFixed(2):"–","Tief – Hoch");
+    if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
+  const o=base(), acc=css("--accent"), mut=css("--muted"), ln=css("--line"), fg=css("--fg"), axl={color:mut,fontSize:10.5}, hm=v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(Math.round(v%60)).padStart(2,"0");
+  const us=tqIsCboe(sym);
+  c.setOption({backgroundColor:"transparent",animation:false,textStyle:o.textStyle,legend:{top:2,left:"center",itemWidth:12,itemHeight:8,textStyle:{color:mut,fontSize:10.5}},
+    grid:{left:46,right:16,top:28,bottom:24},tooltip:{...o.tooltip,trigger:"axis",axisPointer:{type:"line"},formatter:ps=>ps&&ps.length? hm(ps[0].value[0])+" ET<br>"+ps.map(p=>p.marker+p.seriesName+": <b>"+p.value[1].toFixed(2)+"</b>").join("<br>") : ""},
+    xAxis:{type:"value",min:us?570:0,max:us?975:1440,interval:us?60:180,axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,formatter:hm},splitLine:{show:false}},
+    yAxis:{type:"value",scale:true,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>v.toFixed(1)},splitLine:{lineStyle:{color:ln,opacity:.6}}},
+    series:[{name:dname(ks[0])||"heute",type:"line",data:td,showSymbol:false,lineStyle:{color:acc,width:2.2},itemStyle:{color:acc}},
+      {name:dname(ks[1])||"Vortag",type:"line",data:yd,showSymbol:false,lineStyle:{color:fg,width:1.3,opacity:.55},itemStyle:{color:fg}},
+      {name:dname(ks[2]),type:"line",data:d2,showSymbol:false,lineStyle:{color:mut,width:1,type:"dashed",opacity:.5},itemStyle:{color:mut}}]},true);
+  tqNote("ivt-n", L.length? (window.TQI_LOCAL?"IV30 = 30-Tage-ATM-IV"+(us?" von CBOE":" aus der ATAS-Kette")+", jede Minute gespeichert. Zeitachse New York.":"DVOL von Deribit (30-Tage-IV), stündlich. Zeitachse New York.") : (window.TQI_LOCAL?"Noch kein IV30-Verlauf (baut sich ab dem Start des Indikators auf).":"Noch kein DVOL-Verlauf geladen.")); }
+
+/* ---------- IV-Wasserfall: warum sich IV30 bewegt hat ---------- */
+function renderIvWf(){ const sym=tqSymOf(S.ivwSym), rows=TQG.rows(sym), c=ch("ivw-c"); if(!c) return; const ref=S.ivwRef||"1h", last=rows.length? rows[rows.length-1].t : Date.now();
+  const refMs= ref==="1h"? last-3600e3 : ref==="4h"? last-4*3600e3 : ref==="24h"? last-24*3600e3 : tqOpenMs(last);
+  const W=tqWaterfall(rows, refMs);
+  if(!W){ c.clear(); tqNote("ivw-n", rows.length? "Zu wenig Verlauf für diesen Vergleich." : (window.TQI_LOCAL?"Der IV-Verlauf je Verfall wird jede Minute vom ATAS-Indikator aufgezeichnet. Noch keine Daten.":"Der IV-Verlauf je Verfall wird jede Minute im Browser aufgezeichnet, solange die Seite offen ist. Noch keine Daten.")); return; }
+  const steps=[["IV30 "+fmtTime(W.r0.t).slice(0,5),W.a,true],["Zeit (Roll)",W.b-W.a],["Kurs (Sticky Strike)",W.c-W.b],["Vola-Niveau",W.z-W.c],["IV30 jetzt",W.z,true]];
+  const cats=steps.map(s=>s[0]), basev=[], vals=[]; let run=0;
+  const PC=css("--pos"), NC=css("--neg"), acc=css("--accent"), mut=css("--muted"), ln=css("--line"), fg=css("--fg"), axl={color:mut,fontSize:10.5}, o=base();
+  for(const [n,v,tot] of steps){ if(tot){ basev.push(0); vals.push({value:v,itemStyle:{color:rgba3(fg,.55)}}); run=v; } else { const nr=run+v; basev.push(Math.min(run,nr)); vals.push({value:Math.abs(v),raw:v,itemStyle:{color:v>=0?NC:PC}}); run=nr; } }
+  const lo=Math.min(W.a,W.b,W.c,W.z), hi=Math.max(W.a,W.b,W.c,W.z), pad=Math.max(0.15,(hi-lo)*0.35);
+  const per=W.per.filter(p=>(p.exp-W.r1.t)/864e5>=0.04).slice(0,10);
+  c.setOption({backgroundColor:"transparent",animation:false,textStyle:o.textStyle,
+    title:[{text:"Warum sich IV30 bewegt hat",left:12,top:0,textStyle:{color:fg,fontSize:12,fontWeight:600}},{text:"ATM-IV je Verfall: Änderung (Balken) · Skew-Änderung RR25 (Punkte)",left:12,top:"55%",textStyle:{color:mut,fontSize:11,fontWeight:500}}],
+    grid:[{left:56,right:16,top:26,height:"40%"},{left:56,right:16,top:"63%",bottom:22}],
+    tooltip:{...o.tooltip,trigger:"axis",axisPointer:{type:"shadow"},formatter:ps=>{ if(!ps||!ps.length) return ""; const p=ps[ps.length-1];
+      if(p.seriesIndex<=1){ const st=steps[p.dataIndex]; return `${st[0]}: <b>${st[2]? st[1].toFixed(2) : (st[1]>0?"+":"")+st[1].toFixed(2)+" Vol-Pkt."}</b>`; }
+      const q=per[p.dataIndex]; return q? `${q.code}: ATM ${q.now.toFixed(2)} (${q.d>0?"+":""}${q.d.toFixed(2)})`+(q.drr!=null?`<br>RR25 ${q.drr>0?"+":""}${q.drr.toFixed(2)}`:"") : ""; }},
+    xAxis:[{type:"category",gridIndex:0,data:cats,axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,interval:0}},
+      {type:"category",gridIndex:1,data:per.map(p=>p.code.replace(/\d\d$/,"")),axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,interval:0}}],
+    yAxis:[{type:"value",gridIndex:0,min:+(lo-pad).toFixed(2),max:+(hi+pad).toFixed(2),splitNumber:4,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>v.toFixed(hi-lo+2*pad<2?2:1)},splitLine:{lineStyle:{color:ln,opacity:.5}}},
+      {type:"value",gridIndex:1,splitNumber:3,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>(v>0?"+":"")+v.toFixed(Math.abs(v)<1&&v!==0?2:1)},splitLine:{lineStyle:{color:ln,opacity:.4}}}],
+    series:[{type:"bar",stack:"w",xAxisIndex:0,yAxisIndex:0,data:basev,itemStyle:{color:"transparent"},silent:true,barMaxWidth:46},
+      {type:"bar",stack:"w",xAxisIndex:0,yAxisIndex:0,data:vals,barMaxWidth:46,label:{show:true,position:"top",color:fg,fontSize:10.5,formatter:p=>{ const st=steps[p.dataIndex]; return st[2]? st[1].toFixed(2) : (st[1]>0?"+":"")+st[1].toFixed(2); }}},
+      {type:"bar",xAxisIndex:1,yAxisIndex:1,data:per.map(p=>({value:+p.d.toFixed(3),itemStyle:{color:p.d>=0?NC:PC}})),barMaxWidth:16},
+      {type:"scatter",xAxisIndex:1,yAxisIndex:1,data:per.map(p=>p.drr==null?null:+p.drr.toFixed(3)),symbolSize:7,itemStyle:{color:acc}}]},true);
+  tqNote("ivw-n",`${sym} · ${fmtTime(W.r0.t).slice(0,5)} → ${fmtTime(W.r1.t).slice(0,5)} · Kurs ${fmtNum(W.r0.s,2)} → ${fmtNum(W.r1.s,2)} · <b>Zeit</b>: Verfälle rücken näher · <b>Kurs</b>: ATM wandert über den alten Skew (Sticky Strike) · <b>Vola-Niveau</b>: Rest = echte Neubewertung der Vola · rot = IV steigt (Angst), grün = IV fällt`); }
+
+/* ---------- IV-Fläche: Skew je Verfall, ±1-SD-Walls, Laufzeitstruktur heute vs. gestern ---------- */
+function renderIvSurf2(lb){ const c=ch("ivs-c"); if(!c||!spot) return; const exps=expiries(lb).filter(e=>dte(e)>=0.05).slice(0,+S.ivsN||6); if(!exps.length){ c.clear(); return; }
+  const fg=css("--fg"), acc=css("--accent"), mut=css("--muted"), ln=css("--line"), axl={color:mut,fontSize:10.5}, o=base(), series=[], tsNow=[], walls=[];
+  let kmin=Infinity, kmax=-Infinity;
+  exps.forEach((e,i)=>{ const L=lb.filter(b=>b.exp===e && b.mark_iv>0); if(!L.length) return; const F=L[0].F, T=L[0].T; let atm=null, bd=Infinity;
+    for(const b of L){ const d=Math.abs(b.strike-F); if(d<bd){ bd=d; atm=b; } }
+    const sAtm=atm? atm.mark_iv/100 : null, lo=sAtm? F*Math.exp(-2.5*sAtm*Math.sqrt(T)) : F*0.9, hi=sAtm? F*Math.exp(2.5*sAtm*Math.sqrt(T)) : F*1.1;
+    const m=new Map(); for(const b of L){ if(b.strike<lo||b.strike>hi) continue; if((b.strike<F&&b.cp==="P")||(b.strike>=F&&b.cp==="C")) m.set(b.strike,b.mark_iv); }
+    const pts=[...m.entries()].sort((a,b)=>a[0]-b[0]); if(pts.length<3) return; kmin=Math.min(kmin,pts[0][0]); kmax=Math.max(kmax,pts[pts.length-1][0]);
+    const col= i===0? acc : rgba3(fg, Math.max(.28, .9-i*.12)), ivAt=k=>{ for(let q=1;q<pts.length;q++) if(pts[q][0]>=k){ const [k0,v0]=pts[q-1], [k1,v1]=pts[q]; return v0+(v1-v0)*(k-k0)/(k1-k0); } return null; };
+    const sd=sAtm? [F*Math.exp(-sAtm*Math.sqrt(T)), F*Math.exp(sAtm*Math.sqrt(T))] : [];
+    const mp=sd.map((k,q)=>{ const v=ivAt(k); return v==null? null : {coord:[k,v],value:q?"+1 SD":"−1 SD"}; }).filter(Boolean);
+    series.push({name:e,type:"line",xAxisIndex:0,yAxisIndex:0,data:pts,showSymbol:false,smooth:.25,lineStyle:{color:col,width:i===0?2.2:1.4},itemStyle:{color:col},
+      markPoint:{symbol:"pin",symbolSize:i===0?30:22,data:mp,label:{fontSize:8.5,color:"#fff",formatter:p=>p.value},itemStyle:{color:col}}});
+    if(sd.length) walls.push(`<b>${e}</b> ${fmtNum(sd[0])} – ${fmtNum(sd[1])} (±${(sAtm*Math.sqrt(T)*100).toFixed(1)} %)`);
+    if(sAtm) tsNow.push([T*365, sAtm*100]); });
+  // Laufzeitstruktur gestern (gleiche Zeit) aus dem Verlauf des Indikators
+  const rows=TQG.rows(S.cur), tY=Date.now()-864e5; let rY=null; for(const r of rows){ if(r.t<=tY) rY=r; else break; }
+  const tsY= rY&&rY.e? rY.e.map(x=>[(x[1]-rY.t)/864e5, x[2]]).filter(p=>p[0]>0.04 && p[0]<=Math.max(10,(tsNow[tsNow.length-1]||[60])[0]*1.05) && p[1]>0) : [];
+  const allTs= rows.length&&rows[rows.length-1].e? rows[rows.length-1].e.map(x=>[(x[1]-Date.now())/864e5, x[2]]).filter(p=>p[0]>0.04 && p[1]>0) : tsNow;
+  series.push({name:"Laufzeit heute",type:"line",xAxisIndex:1,yAxisIndex:1,data:(allTs.length?allTs:tsNow),symbolSize:5,lineStyle:{color:acc,width:2},itemStyle:{color:acc}},
+    {name:"gestern",type:"line",xAxisIndex:1,yAxisIndex:1,data:tsY,symbolSize:4,lineStyle:{color:mut,width:1.2,type:"dashed"},itemStyle:{color:mut}});
+  c.setOption({backgroundColor:"transparent",animation:false,textStyle:o.textStyle,legend:{top:2,left:"center",type:"scroll",itemWidth:12,itemHeight:8,textStyle:{color:mut,fontSize:10.5}},
+    grid:[{left:50,right:16,top:30,height:"50%"},{left:50,right:16,top:"70%",bottom:24}],
+    tooltip:{...o.tooltip,trigger:"item",formatter:p=>{ if(p.componentType==="markPoint") return `${p.seriesName} · ${p.name||p.value} · Strike ${fmtNum(p.data.coord[0])}`; const ts=p.seriesName==="Laufzeit heute"||p.seriesName==="gestern"; return ts? `${p.seriesName} · ${(+p.value[0]).toFixed(1)} Tage<br>ATM-IV <b>${(+p.value[1]).toFixed(1)} %</b>` : `${p.seriesName} · Strike ${fmtNum(p.value[0])}<br>IV <b>${(+p.value[1]).toFixed(1)} %</b>`; }},
+    xAxis:[{type:"value",gridIndex:0,min:Math.floor(kmin),max:Math.ceil(kmax),axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:{...axl,formatter:v=>fmtNum(v)},splitLine:{show:false}},
+      {type:"value",gridIndex:1,name:"Tage",nameTextStyle:axl,axisLine:{lineStyle:{color:ln}},axisTick:{show:false},axisLabel:axl,splitLine:{show:false}}],
+    yAxis:[{type:"value",gridIndex:0,scale:true,name:"IV %",nameTextStyle:axl,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>v.toFixed(1)},splitLine:{lineStyle:{color:ln,opacity:.5}}},
+      {type:"value",gridIndex:1,scale:true,axisLine:{show:false},axisTick:{show:false},axisLabel:{...axl,formatter:v=>v.toFixed(1)},splitLine:{lineStyle:{color:ln,opacity:.4}}}],
+    series:series.map((s,i)=>i===0? {...s,markLine:{symbol:"none",silent:true,data:[{xAxis:spot}],label:{formatter:"Kurs",color:mut,fontSize:10},lineStyle:{color:mut,type:"dashed"}}} : s)},true);
+  tqNote("ivs-n","IV-Walls ±1 SD (erwartete Spanne bis Verfall): "+walls.join(" · ")+(tsY.length?"":" · Laufzeit gestern: Verlauf baut sich auf")); }
+
+{
+  S.dfSym??="cur"; S.dvSym??="cur"; S.bdSym??="cur"; S.ivtSym??="cur"; S.ivwSym??="cur"; S.dvSide??="cp"; S.dvN??=10; S.bdLag??=10; S.g3H??=6; S.g3Pct??=3; S.g3Iv??=5; S.ivwRef??="1h"; S.ivsN??=6;
+  const SV=[["cur","= oben"]].concat(tqSyms().map(s=>[s,s])), SIDE={key:"dvSide",type:"seg",vals:[["cp","C − P"],["C","Calls"],["P","Puts"]]};
+  Object.assign(PANELS,{
+    dflow:{n:"Delta-Flow (Kunden, kumuliert)",cat:"Flow",w:6,h:10,d:"Wie viel Delta Kunden mit Optionen gekauft/verkauft haben (Calls +, Put-Käufe −) über den Tag – das Gegenteil müssen Händler absichern",
+      o:[{key:"dfSym",type:"sel",vals:SV,label:"Symbol"},{key:"pnfInt",type:"seg",vals:[[1,"1m"],[5,"5m"],[15,"15m"]]},{key:"ndExp",type:"sel",vals:[["all","Alle Verfälle"],["0","0DTE"],["7","bis 7 Tage"],["30","bis 30 Tage"]],label:"Verfall"}],
+      b:[["h","df-cards",'class="cards"'],["c","df-c"]], run:x=>renderDFlow(x)},
+    depth:{n:"Depth View (Netto-Position Strike × Verfall)",cat:"Flow",w:6,h:10,d:"Netto gekaufte minus verkaufte Kontrakte je Strike und Verfall (wie OptionsDepth): wo Kunden sich heute positioniert haben",
+      o:[{key:"dvSym",type:"sel",vals:SV,label:"Symbol"},SIDE,{key:"dvN",type:"seg",vals:[[6,"±6"],[10,"±10"],[20,"±20"]]}], b:[["h","dv-t"]], run:x=>renderDepth(x)},
+    bdown:{n:"Breakdown je Strike (jetzt vs. vorher)",cat:"Flow",w:6,h:10,d:"Netto-Position je Strike jetzt gegen vor 5/10/30 Minuten: wo gerade neue Positionen aufgebaut werden",
+      o:[{key:"bdSym",type:"sel",vals:SV,label:"Symbol"},SIDE,{key:"bdLag",type:"seg",vals:[[5,"5 Min"],[10,"10 Min"],[30,"30 Min"]]}], b:[["c","bd-c"],["n","bd-n"]], run:x=>renderBdown(x)},
+    gex3d:{n:"3D-Gamma (Strike × Zeit)",cat:"GEX",w:6,h:11,d:"Netto-GEX je Strike über die Zeit als 3D-Fläche (Aufzeichnung jede Minute"+(window.TQI_LOCAL?" vom ATAS-Indikator)":" im Browser)"),
+      o:[{key:"g3H",type:"seg",vals:[[3,"3 Std"],[6,"6 Std"],[12,"12 Std"],[24,"24 Std"]]},{key:"g3Pct",type:"seg",vals:[[2,"±2 %"],[3,"±3 %"],[5,"±5 %"]]}], b:[["c","g3-c"],["n","g3-n"]], run:x=>renderGex3d()},
+    ivwf:{n:"IV-Wasserfall (warum IV30 sich bewegt hat)",cat:"Volatilität",w:6,h:11,d:"Änderung der 30-Tage-IV aufgeteilt in Zeit, Kurs (Sticky Strike) und Vola-Niveau, dazu ATM-IV und Skew je Verfall",
+      o:[{key:"ivwSym",type:"sel",vals:SV,label:"Symbol"},{key:"ivwRef",type:"seg",vals:[["1h","1 Std"],["4h","4 Std"],["open","seit 09:30 ET"],["24h","24 Std"]]}], b:[["c","ivw-c"],["n","ivw-n"]], run:x=>renderIvWf()},
+    ivtd:{n:"IV30 heute vs. Vortag",cat:"Volatilität",w:6,h:10,d:"30-Tage-IV über den Tag: heute, gestern und vorgestern übereinander (Zeitachse New York)",
+      o:[{key:"ivtSym",type:"sel",vals:SV,label:"Symbol"}], b:[["h","ivt-cards",'class="cards"'],["c","ivt-c"],["n","ivt-n"]], run:x=>renderIvTd()},
+    ivsurf2:{n:"IV-Fläche: Skew je Verfall, ±1 SD, Laufzeit",cat:"Volatilität",w:12,h:11,d:"Smile je Verfall mit IV-Walls bei ±1 Standardabweichung, darunter die Laufzeitstruktur heute gegen gestern",
+      o:[{key:"ivsN",type:"seg",vals:[[4,"4 Verfälle"],[6,"6"],[8,"8"]]}], b:[["c","ivs-c"],["n","ivs-n"]], run:x=>renderIvSurf2(x.lb)}
+  });
+  // Dashboard "Flow & Gamma" einmalig anlegen
+  if(!S.tqP3Dash && Array.isArray(S.dashboards)){ S.tqP3Dash=1; const P=(t,x,y,w,h,opts)=>({id:"p3"+t+Math.random().toString(36).slice(2,6),type:t,x,y,w,h,opts:opts||{}});
+    S.dashboards.push({id:"dfg"+Date.now().toString(36), name:"Flow & Gamma", panels:[P("dflow",0,0,6,10),P("depth",6,0,6,10),P("bdown",0,10,6,10),P("gex3d",6,10,6,10),P("ivwf",0,20,6,11),P("ivtd",6,20,6,11),P("ivsurf2",0,31,12,11)]}); save(); }
+}
+// Panel kopieren: gleiche Einstellungen, direkt darunter
+document.addEventListener("click",e=>{ const b=e.target.closest(".pdup"); if(!b) return; const el=b.closest(".gp"), d=curDash(), p=d&&d.panels.find(x=>x.id===el.dataset.pid); if(!p) return;
+  const q={...p, id:"p"+Math.random().toString(36).slice(2,9), opts:JSON.parse(JSON.stringify(p.opts||{})), y:p.y+p.h};
+  d.panels.splice(d.panels.indexOf(p)+1,0,q); compact(d.panels,null); save(); mountDash(); setTimeout(()=>{ const n=document.getElementById("gp-"+q.id); if(n) n.scrollIntoView({behavior:"smooth",block:"center"}); },60); });
 // Dashboard-Fassung: ebenfalls ohne Kombi-Trades (gleiche Rechnung)
 const _renderPNF = renderPNF; renderPNF = function(id, list){ return _renderPNF(id, +S.ndCombo? list : list.filter(t=>!t.combo)); };
 
