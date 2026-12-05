@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js" onload="window.__gl=1" onerror="window.__gl=0"></script>
-<script>/* I18N-BEGIN */window.TQI_I18N_V="20261127-201600";
+<script>/* I18N-BEGIN */window.TQI_I18N_V="20261205-145406";
 /* TQI Sprach-Engine: Deutsch ist Standard. Andere Sprachen übersetzen Texte, Attribute und Chart-Beschriftungen zur Laufzeit. */
 (function(){
   var LANGS=[["de","Deutsch"],["en","English"],["es","Español"],["fr","Français"]];
@@ -3937,9 +3937,9 @@ R3.footprint = () => { fpInit(); fpBackfill(); const cv=$("fp-cv"); ofInteract(c
   ax:{r:72,b:18,y:dy=>{ FV.rowH=Math.max(7,Math.min(30,FV.rowH*Math.exp(-dy/120))); },x:dx=>{ FV.colW=Math.max(14,Math.min(260,FV.colW*Math.exp(-dx/150))); }} }); ofKick(); };
 OF_DRAW.footprint = () => {
   const C=cvSetup("fp-cv"); if(!C) return; const {g,W,H}=C, c=ofc(); g.clearRect(0,0,W,H); fpInit();
-  const tf=(+S.fpTf||1)*6e4, mul=+S.fpMul||2, st=FP.base*mul, dec=ofDec(st), mode=S.fpMode||"ba", imb=+S.fpImb||0, all=fpAgg(tf,mul);
+  const tf=(+S.fpTf||1)*6e4, mul=+S.fpMul||2, st=FP.base*mul, dec=ofDec(st), mode=S.fpMode||"ba", imb=+S.fpImb||0, all=fpxBars(tf,mul);
   if(!all.length){ cvMsg(g,W,H,FP.bf===1?"Lade die letzten Trades von Binance …":"Warte auf Trades …"); return; }
-  const axR=72, sumH=3*15, axB=18, pw=W-axR, ph=H-sumH-axB, cw=FV.colW, n=Math.max(1,Math.floor(pw/cw)), endF=all.length-Math.floor(FV.off), vis=all.slice(Math.max(0,endF-n),Math.max(1,endF));
+  const axR=72+fpxPW(W), sumH=(+S.fpSot?4:3)*15, axB=18, pw=W-axR, ph=H-sumH-axB, cw=FV.colW, n=Math.max(1,Math.floor(pw/cw)), endF=all.length-Math.floor(FV.off), vis=all.slice(Math.max(0,endF-n),Math.max(1,endF));
   const lastPx=all[all.length-1].c; if(FV.follow) FV.pc=lastPx; const rh=FV.rowH, rows=Math.floor(ph/rh), topB=Math.floor(FV.pc/st)+Math.floor(rows/2);
   const yB=b=>(topB-b)*rh, yP=p=>(topB+1-p/st)*rh; let mx=1e-9, mxD=1e-9; for(const k of vis) for(const [b,v] of k.lv){ if(b>topB||b<=topB-rows) continue; mx=Math.max(mx,v[0]+v[1]); mxD=Math.max(mxD,Math.abs(v[1]-v[0])); }
   const txt=cw>=58&&rh>=11, fs=Math.max(8.5,Math.min(11.5,rh-5)); g.font=`500 ${fs}px IBM Plex Mono, monospace`; let cum=0;
@@ -3959,14 +3959,247 @@ OF_DRAW.footprint = () => {
     g.strokeStyle=rgba3(c.fg,.07); g.beginPath(); g.moveTo(x0+.5,0); g.lineTo(x0+.5,ph+sumH); g.stroke();
     // Summenzeilen
     g.textAlign="center"; g.font="500 10px IBM Plex Mono, monospace"; const sy=ph+2;
-    g.fillStyle=c.fg; g.fillText(fq(tv),x0+cw/2,sy+7); g.fillStyle=td>=0?c.up:c.dn; g.fillText((td>=0?"+":"-")+fq(td),x0+cw/2,sy+22); g.fillStyle=cum>=0?c.up:c.dn; g.fillText((cum>=0?"+":"-")+fq(cum),x0+cw/2,sy+37);
+    g.fillStyle=c.fg; g.fillText(fq(tv),x0+cw/2,sy+7); g.fillStyle=td>=0?c.up:c.dn; g.fillText((td>=0?"+":"-")+fq(td),x0+cw/2,sy+22); g.fillStyle=cum>=0?c.up:c.dn; g.fillText((cum>=0?"+":"-")+fq(cum),x0+cw/2,sy+37); if(+S.fpSot) fpxTempo(g,k,x0,cw,sy+52,c,tf);
     g.fillStyle=c.mut; if(cw>=40||i%Math.ceil(40/cw)===0) g.fillText(new Date(k.t).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}),x0+cw/2,ph+sumH+axB/2); });
-  g.textAlign="left"; g.fillStyle=c.bg; g.fillRect(pw,0,axR,H); g.strokeStyle=c.line; g.beginPath(); g.moveTo(pw+.5,0); g.lineTo(pw+.5,H); g.moveTo(0,ph+.5); g.lineTo(pw,ph+.5); g.stroke();
-  g.fillStyle=c.mut; g.font="600 10px IBM Plex Sans, sans-serif"; g.fillText("Volumen",pw+6,ph+9); g.fillText("Delta",pw+6,ph+24); g.fillText("Δ kumuliert",pw+6,ph+39);
+  fpxOver({g,W,H,c,all,vis,pw,ph,cw,rh,rows,topB,st,yB,yP,tf,mul,dec,lastPx,axR,sumH}); g.textAlign="left"; g.fillStyle=c.bg; g.fillRect(pw,0,axR,H); g.strokeStyle=c.line; g.beginPath(); g.moveTo(pw+.5,0); g.lineTo(pw+.5,H); g.moveTo(0,ph+.5); g.lineTo(pw,ph+.5); g.stroke();
+  g.fillStyle=c.mut; g.font="600 10px IBM Plex Sans, sans-serif"; g.fillText("Volumen",pw+6,ph+9); g.fillText("Delta",pw+6,ph+24); g.fillText("Δ kumuliert",pw+6,ph+39); if(+S.fpSot) g.fillText(fxT("Tempo/s"),pw+6,ph+54);
   g.font="500 10.5px IBM Plex Mono, monospace"; const ev=Math.max(1,Math.ceil(14/rh)); for(let r=0;r<rows;r++){ const b=topB-r; if(b%ev) continue; g.fillStyle=c.mut; g.fillText(fmtNum(b*st,dec),pw+6,yB(b)+rh/2); }
-  const ly=yP(lastPx); if(ly>0&&ly<ph){ g.strokeStyle=rgba3(c.acc,.6); g.setLineDash([3,3]); g.beginPath(); g.moveTo(0,ly); g.lineTo(pw,ly); g.stroke(); g.setLineDash([]); g.fillStyle=c.acc; g.fillRect(pw+1,ly-8,axR-2,16); g.fillStyle=c.onacc; g.font="700 10.5px IBM Plex Mono, monospace"; g.fillText(fmtNum(lastPx,ofDec(FP.base)),pw+5,ly); }
-  if(FV.hy!=null && FV.hx<pw && FV.hy<ph){ g.strokeStyle=rgba3(c.fg,.35); g.setLineDash([4,4]); g.beginPath(); g.moveTo(0,FV.hy); g.lineTo(pw,FV.hy); g.stroke(); g.setLineDash([]); const p=(topB+1-FV.hy/rh)*st; g.fillStyle=c.bg2; g.fillRect(pw+1,FV.hy-8,axR-2,16); g.fillStyle=c.fg; g.font="600 10.5px IBM Plex Mono, monospace"; g.fillText(fmtNum(p,dec),pw+5,FV.hy); }
+  const ly=yP(lastPx); if(ly>0&&ly<ph){ g.strokeStyle=rgba3(c.acc,.6); g.setLineDash([3,3]); g.beginPath(); g.moveTo(0,ly); g.lineTo(pw,ly); g.stroke(); g.setLineDash([]); g.fillStyle=c.acc; g.fillRect(pw+1,ly-8,70,16); g.fillStyle=c.onacc; g.font="700 10.5px IBM Plex Mono, monospace"; g.fillText(fmtNum(lastPx,ofDec(FP.base)),pw+5,ly); }
+  if(FV.hy!=null && FV.hx<pw && FV.hy<ph){ g.strokeStyle=rgba3(c.fg,.35); g.setLineDash([4,4]); g.beginPath(); g.moveTo(0,FV.hy); g.lineTo(pw,FV.hy); g.stroke(); g.setLineDash([]); const p=(topB+1-FV.hy/rh)*st; g.fillStyle=c.bg2; g.fillRect(pw+1,FV.hy-8,70,16); g.fillStyle=c.fg; g.font="600 10.5px IBM Plex Mono, monospace"; g.fillText(fmtNum(p,dec),pw+5,FV.hy); }
 };
+
+
+/* ====================== Aleks-Setup im Footprint ======================
+   Deep Effort Zones (eigene, offen gerechnete Version), EMA, Big Trades, Speed of Tape, Volumen-Bars, Volumen-/Delta-Profil mit Value Area,
+   GEX-Levels im Footprint und die 5/5-Checkliste (Kontext → Location → Net Premium Flow → Orderflow). */
+S.fpEz??=3; S.fpEma??=21; S.fpBt??=250000; S.fpSot??=1; S.fpProf??="v"; S.fpVb??=0; S.fpLv??=1; S.fpDir??="long";
+const fxT = s => window.tr? window.tr(s) : s;
+const LVC = () => document.documentElement.hasAttribute("data-light")? {ir:"#7c3aed",van:"#0d9488",cmp:"#a16207",ema:"#db2777"} : {ir:"#a78bfa",van:"#2dd4bf",cmp:"#facc15",ema:"#f472b6"};
+const FPX = {cur:"", bt:[], pend:null, s2:new Map(), m:new Map(), prune:0, skew:0, L:null, cardT:0, zk:"", Z:[], vbk:"", vb:[], lvk:"", lv:[], prof:null, ref:0, refT:0};
+function fpxInit(){ FPX.cur=FP.cur; FPX.bt=[]; FPX.pend=null; FPX.s2=new Map(); FPX.m=new Map(); FPX.zk=""; FPX.Z=[]; FPX.vbk=""; FPX.refT=0;
+  try{ const a=JSON.parse(localStorage.getItem("ft-fpx-"+FPX.cur)||"null"), cut=Date.now()-8*3600e3;
+    if(a){ if(Array.isArray(a.bt)) FPX.bt=a.bt.filter(x=>x[0]>=cut); if(Array.isArray(a.m)) for(const r of a.m) if(r[0]>=cut) FPX.m.set(r[0],[r[1],r[2],r[3]]); } }catch(e){} }
+function fpxSave(){ if(!FPX.cur) return; const cut=Date.now()-8*3600e3, m=[]; FPX.bt=FPX.bt.filter(x=>x[0]>=cut);
+  for(const [t,v] of FPX.m){ if(t<cut){ FPX.m.delete(t); continue; } m.push([t,v[0],+v[1].toFixed(4),+v[2].toFixed(4)]); }
+  try{ localStorage.setItem("ft-fpx-"+FPX.cur,JSON.stringify({bt:FPX.bt.slice(-3000),m})); }catch(e){} }
+setInterval(fpxSave,60000); window.addEventListener("pagehide",fpxSave);
+// Big Trades: alle Trades einer Taker-Order (gleiche Millisekunde, gleiche Seite) zu einem Trade zusammenfassen
+function fpxFlush(){ const p=FPX.pend; FPX.pend=null; if(p && p.usd>=50000){ FPX.bt.push([p.t,+(p.pq/p.q).toFixed(4),+p.q.toFixed(4),p.s,Math.round(p.usd)]); if(FPX.bt.length>6000) FPX.bt.splice(0,1000); } }
+const _fpAddX = fpAdd;
+fpAdd = function(ts,px,q,side){ _fpAddX(ts,px,q,side); if(FPX.cur!==FP.cur) fpxInit();
+  const sd=side==="buy"?1:-1, p=FPX.pend, now=Date.now();
+  if(p && p.t===ts && p.s===sd){ p.q+=q; p.pq+=px*q; p.usd+=px*q; } else { fpxFlush(); FPX.pend={t:ts,s:sd,q,pq:px*q,usd:px*q}; }
+  if(ts>now-5000) FPX.skew=0.9*FPX.skew+0.1*(ts-now);
+  // Sekunden-Kerzen (Speed of Tape und Volumen-Bars)
+  const t=Math.floor(ts/1e3)*1e3; let c=FPX.s2.get(t); if(!c){ c={t,o:px,h:px,l:px,c:px,ft:ts,lt:ts,lv:new Map(),v:0,d:0,n:0}; FPX.s2.set(t,c); }
+  if(px>c.h) c.h=px; if(px<c.l) c.l=px; if(ts<c.ft){ c.ft=ts; c.o=px; } if(ts>=c.lt){ c.lt=ts; c.c=px; }
+  const b=Math.floor(px/FP.base), a=c.lv.get(b); if(a) a[sd>0?1:0]+=q; else c.lv.set(b,sd>0?[0,q]:[q,0]); c.v+=q; c.d+=sd*q; c.n++;
+  // je Minute: Anzahl Trades und schnellste Sekunde (bleibt 8 Stunden gespeichert)
+  const mt=Math.floor(ts/6e4)*6e4; let M=FPX.m.get(mt); if(!M){ M=[0,0,0]; FPX.m.set(mt,M); } M[0]++; if(c.v>M[1]){ M[1]=c.v; M[2]=c.d; }
+  if(now-FPX.prune>30000){ FPX.prune=now; const cut=now-2*3600e3; for(const k of [...FPX.s2.keys()]) if(k<cut) FPX.s2.delete(k); } };
+const fpxNow = () => Date.now()+FPX.skew;
+// Volumen-Bars: Einheit je nach Kursniveau (BTC 100, ETH 2.000 …), Auswahl als Vielfaches
+const fpxVU = () => { const p=spot||PERP.binance.last||75000; return p>=10000?100:p>=1000?2000:p>=100?20000:500000; };
+function fpxBars(tf,mul){ const N=+S.fpVb? fpxVU()*(+S.fpVb) : 0; if(!N) return fpAgg(tf,mul);
+  const key=[FP.cur,mul,N,FP.c.size,FPX.s2.size,Math.floor(Date.now()/1000)].join("|"); if(FPX.vbk===key) return FPX.vb;
+  let first=Infinity; for(const k of FPX.s2.keys()) if(k<first) first=k;
+  // vor den Sekunden-Daten: ganze Minuten, danach sekundengenau
+  const U=[]; for(const [t,c] of FP.c) if(t+6e4<=first) U.push(c); for(const c of FPX.s2.values()) U.push(c); U.sort((a,b)=>a.ft-b.ft);
+  const out=[]; let a=null, acc=0;
+  for(const u of U){ if(!a){ a={t:u.ft,o:u.o,h:u.h,l:u.l,c:u.c,ft:u.ft,lt:u.lt,lv:new Map(),vb:1}; acc=0; }
+    if(u.h>a.h) a.h=u.h; if(u.l<a.l) a.l=u.l; if(u.lt>=a.lt){ a.lt=u.lt; a.c=u.c; }
+    for(const [b,v] of u.lv){ const B=Math.floor(b/mul), x=a.lv.get(B); if(x){ x[0]+=v[0]; x[1]+=v[1]; } else a.lv.set(B,[v[0],v[1]]); acc+=v[0]+v[1]; }
+    if(acc>=N){ out.push(a); a=null; } }
+  if(a) out.push(a); FPX.vbk=key; FPX.vb=out; return out; }
+// Breite des Profils rechts neben der Preisachse
+const fpxPW = W => S.fpProf && S.fpProf!=="0"? Math.round(Math.min(130,Math.max(64,W*0.09))) : 0;
+// schnellste Sekunde je Bar
+function fpxPk(k,tf){ let pk=0;
+  if(k.vb){ for(let t=Math.floor(k.ft/1e3)*1e3;t<=k.lt;t+=1e3){ const c=FPX.s2.get(t); if(c && c.v>pk) pk=c.v; } if(pk) return pk; }
+  const t0=Math.floor((k.vb?k.ft:k.t)/6e4)*6e4, t1=k.vb? k.lt+1 : k.t+tf; for(let t=t0;t<t1;t+=6e4){ const M=FPX.m.get(t); if(M && M[1]>pk) pk=M[1]; } return pk; }
+function fpxRef(){ const now=Date.now(); if(now-FPX.refT<10000) return FPX.ref; FPX.refT=now; const a=[]; for(const [t,M] of FPX.m) if(t>=now-3600e3 && M[1]>0) a.push(M[1]); a.sort((x,y)=>x-y); FPX.ref=a.length? a[Math.floor(a.length/2)] : 0; return FPX.ref; }
+function fpxTempo(g,k,x0,cw,y,c,tf){ const pk=fpxPk(k,tf), ref=fpxRef(), r=ref? pk/ref : 0;
+  g.fillStyle= r>=2? c.warn : r>=1? c.fg : c.mut; g.font=(r>=2?"700":"500")+" 10px IBM Plex Mono, monospace"; g.fillText(pk? fq(pk) : "–",x0+cw/2,y); g.font="500 10px IBM Plex Mono, monospace"; }
+function fpxEma(all,n){ const a=2/(n+1), E=new Array(all.length); let e=null; for(let i=0;i<all.length;i++){ const x=all[i].c; e= e==null? x : a*x+(1-a)*e; E[i]=e; } return E; }
+/* Deep Effort Zones (eigene Rechnung, offen gelegt):
+   Effort = Volumen je Preisstufe ≥ K × Durchschnitt aller Preisstufen der letzten 300 Bars und ≥ 30 % Delta-Überhang (aggressiv in eine Richtung).
+   Benachbarte Stufen gleicher Richtung im selben Bar = eine Zone. Danach wird das Ergebnis verfolgt:
+   Schlusskurs auf der anderen Seite der Zone = die Aggressoren sind gefangen; Schlusskurs zurück über/unter die Zone = Zone endet. */
+function fpxZones(all,st){ const K=+S.fpEz||0; if(!K || !all.length) return [];
+  const j0=Math.max(0,all.length-300); let sum=0, cnt=0;
+  for(let j=j0;j<all.length;j++) for(const v of all[j].lv.values()){ const s=v[0]+v[1]; if(s>0){ sum+=s; cnt++; } }
+  const mean=cnt? sum/cnt : 0; if(!(mean>0)) return []; const Z=[];
+  for(let j=j0;j<all.length;j++){ const k=all[j], cells=[];
+    for(const [b,v] of k.lv){ const s=v[0]+v[1], d=v[1]-v[0]; if(s>=K*mean && Math.abs(d)>=0.3*s) cells.push([b,s,d]); }
+    if(!cells.length) continue; cells.sort((a,b)=>a[0]-b[0]); let z=null;
+    for(const [b,s,d] of cells){ const sd=d>0?1:-1;
+      if(z && b-z.b1<=1 && sd===z.side){ z.b1=b; z.vol+=s; z.del+=d; z.sc=Math.max(z.sc,s/mean); }
+      else { if(z) Z.push(z); z={j, t:k.t, b0:b, b1:b, side:sd, vol:s, del:d, sc:s/mean}; } }
+    if(z) Z.push(z); }
+  for(const z of Z){ z.lo=z.b0*st; z.hi=(z.b1+1)*st; z.trap=null; z.end=null;
+    for(let j=z.j;j<all.length;j++){ const cl=all[j].c;
+      if(z.trap==null){ if(z.side>0? cl<z.lo : cl>z.hi) z.trap=j; }
+      else if(j>z.trap && (z.side>0? cl>z.hi : cl<z.lo)){ z.end=j; break; }
+      if(j-z.j>=240){ z.end=j; break; } } }
+  return Z; }
+function fpxZonesC(all,st){ const L=all.length? all[all.length-1] : null, key=[FP.cur,all.length,L?L.t:0,L?L.lt:0,L?L.c:0,st,+S.fpEz,+S.fpTf,+S.fpVb].join("|");
+  if(FPX.zk===key) return FPX.Z; FPX.zk=key; FPX.Z=fpxZones(all,st); return FPX.Z; }
+// GEX Daily Model (wie auf der Seite GEX Daily Model) auch für Footprint und Checkliste
+function gmEnsure(){ if(!book.length || !spot) return null; const now=Date.now();
+  if(!GM.M || now-GM.t>5000 || GM.key!==S.cur){ const lb=liveBook(), rows=lbRows(lb), e0=expiries(lb).find(e=>expTsOf(e)>now), rows0=rows.filter(r=>r.exp===e0), e1=nearestExpTo(lb,1), iv1=e1?atmIv(lb,e1):null;
+    GM.M=dailyModel(rows,rows0,spot,1,now,iv1? iv1/100*Math.sqrt(1/365) : null); GM.t=now; GM.key=S.cur; }
+  return GM.M; }
+// m = 1: Kern (Kern, 0DTE, Vanna-Flip, Compounded), 2: alle (dazu GEX 1–5 und Implied Range), 3: alle für die Checkliste
+function fpxLevels(m){ const C=FPX.lvc||(FPX.lvc={}), key=[S.cur,GM.t,S.gmIrM,+S.gmCmp,+S.cmpTolB,Math.floor(Date.now()/2000)].join("|"); if(C[m] && C[m].k===key) return C[m].v;
+  const M=gmEnsure(); let out=[];
+  if(M){ const L=dmLevels(M); out=L.filter(l=> l.grp==="core"||l.grp==="0dte"||l.grp==="van"||l.grp==="cmp"|| (m>=2 && l.grp==="ir") || (l.grp==="gex" && (m>=3 || (m===2 && +String(l.n).replace("GEX ","")<=5))))
+    .map(l=>({n:l.n, k:l.k, grp:l.grp, col: l.grp==="gex"? (l.tri&&l.tri[0]==="▲"? css("--neg") : css("--pos")) : dmCol(l.c)})); }
+  C[m]={k:key, v:out}; return out; }
+// Overlay im Footprint (wird aus OF_DRAW.footprint vor der Preisachse aufgerufen)
+function fpxOver(o){ try{
+  FPX.L=o; const {g,c,all,vis,pw,ph,cw,rh,rows,topB,yB,yP}=o; if(!vis.length) return; if(FPX.cur!==FP.cur) fpxInit();
+  const vs=all.indexOf(vis[0]), xOf=j=>pw-(vis.length-(j-vs))*cw; o.vs=vs;
+  g.save(); g.beginPath(); g.rect(0,0,pw,ph); g.clip(); g.textBaseline="middle";
+  // GEX-Levels
+  if(+S.fpLv){ g.font="600 10px IBM Plex Sans, sans-serif"; g.textAlign="left";
+    const G=[]; for(const l of [...fpxLevels(+S.fpLv)].sort((a,b)=>b.k-a.k)){ const y=yP(l.k); if(!(y>2 && y<ph-2)) continue; const q=G[G.length-1];
+      if(q && Math.abs(q.y-y)<11){ q.n.push(l.n); if(l.grp==="core"||l.grp==="cmp") q.s=true; } else G.push({y, k:l.k, n:[l.n], col:l.col, s:l.grp==="core"||l.grp==="cmp"}); }
+    for(const q of G){ g.strokeStyle=rgba3(q.col,.85); g.lineWidth=q.s?1.5:1; g.setLineDash(q.s?[]:[5,4]); g.beginPath(); g.moveTo(0,q.y); g.lineTo(pw,q.y); g.stroke(); g.setLineDash([]);
+      const tx=q.n.join(" · ")+"  "+fmtNum(q.k,0), tw=g.measureText(tx).width+10; g.fillStyle=rgba3(c.bg,.88); g.fillRect(2,q.y-7,tw,14); g.fillStyle=q.col; g.fillText(tx,7,q.y); } }
+  // Deep Effort Zones
+  if(+S.fpEz){ const Z=fpxZonesC(all,o.st), ve=vs+vis.length-1;
+    const show=Z.filter(z=>z.j<=ve && (z.end==null || z.end>=vs) && z.b1>topB-rows && z.b0<=topB).sort((a,b)=>b.sc-a.sc).slice(0,16);
+    for(const z of show){ const col=z.side>0? c.up : c.dn, x1=Math.max(0,xOf(z.j)), x2=z.end!=null? Math.min(pw,xOf(z.end)+cw) : pw, y1=yB(z.b1), y2=yB(z.b0)+rh, tp=z.trap!=null;
+      if(x2-x1<2) continue;
+      g.fillStyle=rgba3(col,tp?.08:.15); g.fillRect(x1,y1,x2-x1,y2-y1);
+      g.strokeStyle=tp? rgba3(c.warn,.95) : rgba3(col,.75); g.lineWidth=tp?1.4:1; g.setLineDash(tp?[]:[4,3]); g.strokeRect(x1+.5,y1+.5,x2-x1-1,y2-y1-1); g.setLineDash([]);
+      if(x2-x1>80){ g.font="700 9.5px IBM Plex Sans, sans-serif"; g.textAlign="right"; g.fillStyle=tp? c.warn : col;
+        const lbl= tp? fxT(z.side>0? "Käufer gefangen" : "Verkäufer gefangen") : fxT(z.side>0? "Effort Käufer" : "Effort Verkäufer")+" "+z.sc.toFixed(1)+"×";
+        g.fillText(lbl, x2-5, y2-y1>=13? (y1+y2)/2 : Math.max(7,y1-7)); } } }
+  // EMA
+  if(+S.fpEma && all.length>1){ const E=fpxEma(all,+S.fpEma); o.ema=E; const col=LVC().ema; g.strokeStyle=col; g.lineWidth=1.7; g.beginPath(); let on=false;
+    for(let j=vs;j<vs+vis.length;j++){ const x=xOf(j)+cw/2, y=yP(E[j]); if(!on){ g.moveTo(x,y); on=true; } else g.lineTo(x,y); } g.stroke();
+    const jl=vs+vis.length-1, yl=yP(E[jl]); if(yl>8 && yl<ph-8){ g.font="700 10px IBM Plex Sans, sans-serif"; g.textAlign="right"; g.fillStyle=col; g.fillText("EMA "+S.fpEma,Math.min(pw-4,xOf(jl)+cw-4),yl-9); } }
+  // Big Trades
+  if(+S.fpBt){ const thr=+S.fpBt, starts=vis.map(k=>k.vb? k.ft : k.t), nx=all[vs+vis.length], tEnd=nx? (nx.vb? nx.ft : nx.t) : Infinity;
+    for(const x of FPX.bt){ if(x[4]<thr || x[0]<starts[0] || x[0]>=tEnd) continue; let lo=0, hi=starts.length-1;
+      while(lo<hi){ const m=(lo+hi+1)>>1; if(starts[m]<=x[0]) lo=m; else hi=m-1; }
+      const xc=xOf(vs+lo)+cw/2, y=yP(x[1]); if(y<-20||y>ph+20) continue; const r=Math.min(Math.max(5,cw*0.48),4+5*Math.sqrt(x[4]/thr)), col=x[3]>0? c.up : c.dn;
+      g.beginPath(); g.arc(xc,y,r,0,Math.PI*2); g.fillStyle=rgba3(col,.42); g.fill(); g.lineWidth=1.3; g.strokeStyle=col; g.stroke();
+      if(r>=10){ g.fillStyle=c.fg; g.font="700 9.5px IBM Plex Mono, monospace"; g.textAlign="center"; g.fillText(fq(x[2]),xc,y); } } }
+  g.restore(); g.textAlign="left";
+  }catch(e){ console.error("FPX overlay",e); } }
+// Volumen-/Delta-Profil (sichtbarer Bereich oder NY-Session seit 9:30 New York) mit POC, VAH, VAL
+function fpxProfile(o){ const mode=S.fpProf, mul=o.mul, P=new Map(); let lbl;
+  const put=(B,v)=>{ const x=P.get(B); if(x){ x[0]+=v[0]; x[1]+=v[1]; } else P.set(B,[v[0],v[1]]); };
+  if(mode==="ny"){ const now=Date.now(), p=nyParts(now); let t0=nyTs(+p.year,+p.month-1,+p.day,9,30,0); if(now<t0) t0-=DAY; lbl="NY";
+    for(const [t,c] of FP.c){ if(t<t0) continue; for(const [b,v] of c.lv) put(Math.floor(b/mul),v); } }
+  else { lbl=fxT("sichtbar"); for(const k of o.vis) for(const [B,v] of k.lv) put(B,v); }
+  if(!P.size) return null; const ks=[...P.keys()].sort((a,b)=>a-b), vol=b=>{ const x=P.get(b); return x[0]+x[1]; };
+  let tot=0, poc=ks[0], pv=-1; for(const b of ks){ const s=vol(b); tot+=s; if(s>pv){ pv=s; poc=b; } }
+  let lo=ks.indexOf(poc), hi=lo, va=pv;
+  while(va<0.7*tot && (lo>0 || hi<ks.length-1)){ const dn=lo>0? vol(ks[lo-1]) : -1, up=hi<ks.length-1? vol(ks[hi+1]) : -1; if(up>=dn){ hi++; va+=up; } else { lo--; va+=dn; } }
+  return {P, ks, poc, vah:ks[hi], val:ks[lo], mx:pv, tot, lbl, st:o.st}; }
+function fpxProfDraw(){ const o=FPX.L; FPX.prof=null; if(!o || !S.fpProf || S.fpProf==="0") return; const pr=fpxProfile(o); FPX.prof=pr; if(!pr) return;
+  const {g,c,pw,ph,rh,rows,topB,yB,W}=o, X0=pw+72, PW=W-X0-4;
+  if(PW>20){ g.save(); g.beginPath(); g.rect(X0-1,0,PW+5,ph); g.clip();
+    for(const b of pr.ks){ if(b>topB || b<=topB-rows) continue; const v=pr.P.get(b), s=v[0]+v[1]; if(!(s>0)) continue; const L=s/pr.mx*PW, y=yB(b)+1, h=Math.max(1,rh-2), ls=L*v[0]/s, inVA=b>=pr.val&&b<=pr.vah;
+      g.fillStyle=rgba3(c.dn,inVA?.62:.3); g.fillRect(X0,y,ls,h); g.fillStyle=rgba3(c.up,inVA?.62:.3); g.fillRect(X0+ls,y,L-ls,h);
+      if(b===pr.poc){ g.strokeStyle=c.warn; g.lineWidth=1.3; g.strokeRect(X0+.5,y-.5,Math.max(3,L)-1,h+1); } }
+    g.fillStyle=c.mut; g.font="600 9.5px IBM Plex Sans, sans-serif"; g.textAlign="left"; g.fillText(pr.lbl,X0+2,8); g.restore(); }
+  g.font="700 9.5px IBM Plex Sans, sans-serif"; g.textAlign="left";
+  for(const [n,b,col,dash] of [["POC",pr.poc,c.warn,[]],["VAH",pr.vah,c.mut,[6,4]],["VAL",pr.val,c.mut,[6,4]]]){
+    const y= n==="VAH"? yB(b) : n==="VAL"? yB(b)+rh : yB(b)+rh/2; if(y<1 || y>ph-1) continue;
+    g.save(); g.beginPath(); g.rect(0,0,pw,ph); g.clip(); g.strokeStyle=rgba3(col,.85); g.lineWidth=1; g.setLineDash(dash); g.beginPath(); g.moveTo(0,y); g.lineTo(pw,y); g.stroke(); g.setLineDash([]); g.restore();
+    if(PW>20){ const tw=g.measureText(n).width+6, ty=n==="VAL"? y+7 : y-7; g.fillStyle=rgba3(c.bg,.9); g.fillRect(X0,ty-6,tw,12); g.fillStyle=col; g.fillText(n,X0+3,ty); } }
+  g.textAlign="left"; }
+// Speed-of-Tape-Streifen unter dem Footprint
+function fxCv(id){ const cv=document.getElementById(id); if(!cv) return null; const box=cv.parentElement; if(!box || !box.clientWidth) return null;
+  const W=Math.floor(box.clientWidth), H=Math.max(40,Math.floor(box.clientHeight)), dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(W*dpr) || cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+"px"; cv.style.height=H+"px"; }
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.textBaseline="middle"; return {cv,g,W,H}; }
+function fpxSpeed(){ const end=Math.floor(fpxNow()/1e3)*1e3-1000; let v5=0, d5=0, n5=0, v600=0;
+  for(let t=end-4000;t<=end;t+=1e3){ const x=FPX.s2.get(t); if(x){ v5+=x.v; d5+=x.d; n5+=x.n; } }
+  for(let t=end-599e3;t<=end;t+=1e3){ const x=FPX.s2.get(t); if(x) v600+=x.v; }
+  const cur=v5/5, avg=v600/600; return {end, cur, avg, d5, n5:n5/5, r: avg>0? cur/avg : null}; }
+function fpxSotDraw(){ const C=fxCv("fp-sot"); if(!C) return; const {g,W,H}=C, c=ofc(); g.clearRect(0,0,W,H); if(!+S.fpSot) return;
+  const sp0=fpxSpeed(), N=180, axR=72, pw=W-axR, bw=pw/N, top=16, bot=H-4, hh=bot-top; let mx=0; const V=[];
+  for(let i=0;i<N;i++){ const x=FPX.s2.get(sp0.end-(N-1-i)*1e3); V.push(x||null); if(x && x.v>mx) mx=x.v; }
+  const scl=Math.max(mx,sp0.avg*3,1e-9), yv=v=>bot-hh*Math.min(1,v/scl);
+  for(let i=0;i<N;i++){ const x=V[i]; if(!x) continue; const hot=sp0.avg>0 && x.v>=2*sp0.avg; g.fillStyle=rgba3(x.d>=0?c.up:c.dn,hot?.95:.42); g.fillRect(i*bw+.5,yv(x.v),Math.max(1,bw-1),bot-yv(x.v)); }
+  if(sp0.avg>0){ for(const [m,dash] of [[1,[4,4]],[2,[]]]){ const y=yv(m*sp0.avg); g.strokeStyle=rgba3(c.warn,m===2?.8:.55); g.lineWidth=1; g.setLineDash(dash); g.beginPath(); g.moveTo(0,y); g.lineTo(pw,y); g.stroke(); } g.setLineDash([]); }
+  g.fillStyle=c.mut; g.font="600 10px IBM Plex Sans, sans-serif"; g.textAlign="left"; g.fillText(fxT("Speed of Tape · Volumen je Sekunde, letzte 3 Minuten"),6,8);
+  g.fillStyle=c.bg; g.fillRect(pw,0,axR,H); g.strokeStyle=c.line; g.beginPath(); g.moveTo(pw+.5,0); g.lineTo(pw+.5,H); g.stroke();
+  g.font="700 13px IBM Plex Mono, monospace"; g.fillStyle= sp0.r!=null && sp0.r>=2? (sp0.d5>=0?c.up:c.dn) : c.fg; g.fillText(sp0.r!=null? "×"+sp0.r.toFixed(1) : "–",pw+8,H/2-9);
+  g.font="500 10px IBM Plex Mono, monospace"; g.fillStyle=c.mut; g.fillText(fq(sp0.cur)+"/s",pw+8,H/2+8); g.fillText("Ø "+fq(sp0.avg),pw+8,H/2+22); }
+// Net Drift (wie die Seite Net Drift, gleiche Filter): Calls − Puts, Käufe minus Verkäufe
+function fpxDrift(min){ const t0=Date.now()-min*6e4; let c=0, p=0, n=0;
+  for(let i=trades.length-1;i>=0;i--){ const t=trades[i]; if(t.ts<t0) break; if(S.venues && S.venues[t.venue]===false) continue; if(!ndPass(t)) continue; const s=t.side==="buy"?1:-1; if(t.cp==="C") c+=s*t.prem; else p+=s*t.prem; n++; }
+  return {c, p, net:c-p, n}; }
+function fpxCards(){ const el=$("fp-cards"), now=Date.now(); if(!el || now-FPX.cardT<1000) return; FPX.cardT=now;
+  const o=FPX.L, sv=fpxSpeed(), thr=+S.fpBt||250000, t15=fpxNow()-15*6e4; let nb=0, ns=0, ub=0, us=0;
+  for(const x of FPX.bt) if(x[0]>=t15 && x[4]>=thr){ if(x[3]>0){ nb++; ub+=x[4]; } else { ns++; us+=x[4]; } }
+  const Z=+S.fpEz? FPX.Z : [], act=Z.filter(z=>z.end==null), tb=act.filter(z=>z.trap!=null && z.side>0).length, ts=act.filter(z=>z.trap!=null && z.side<0).length;
+  let h=cardH("Speed of Tape", sv.r!=null? "×"+sv.r.toFixed(1) : "–", sp(fq(sv.cur)+" "+S.cur+"/s")+" "+sp("Ø "+fq(sv.avg)+"/s"), sv.r!=null && sv.r>=2? (sv.d5>=0?"pos":"neg") : "");
+  h+=cardH("Big Trades (15 Min.)",`<span class="pos">▲ ${nb}</span> <span class="neg">▼ ${ns}</span>`,sp(fmtUsd(ub)+" / "+fmtUsd(us))+" "+sp("ab "+fmtUsd(thr)),"");
+  h+=cardH("Effort-Zonen",+S.fpEz? String(act.length) : "–",+S.fpEz? sp("gefangen")+" "+sp("▲ "+tb+" Käufer")+" "+sp("▼ "+ts+" Verkäufer") : sp("aus"),"");
+  if(o && o.ema && o.all.length){ const e=o.ema[o.ema.length-1], px=o.all[o.all.length-1].c, d=(px/e-1)*100; h+=cardH("EMA "+S.fpEma,pct3(d,2),sp(d>=0?"Kurs über EMA":"Kurs unter EMA"),cls3(d)); }
+  const pr=FPX.prof; if(pr){ const f=b=>fmtNum(b*pr.st,ofDec(pr.st)); h+=cardH("POC ("+pr.lbl+")",f(pr.poc),sp("VAH "+f(pr.vah))+" "+sp("VAL "+f(pr.val)),""); }
+  h+=cardH("Bars",+S.fpVb? fmtNum(fpxVU()*S.fpVb)+" "+S.cur : (+S.fpTf||1)+" Min.",sp(+S.fpVb? "Volumen je Bar" : "Zeit je Bar"),"");
+  if(el.__h!==h){ el.__h=h; el.innerHTML=h; }
+  fpxCheck(); }
+// 5/5-Checkliste nach Aleks Rosme
+function fpxCheck(){ const el=$("fp-chk"); if(!el) return; const dir=S.fpDir==="short"?-1:1, o=FPX.L, px=(o&&o.lastPx)||PERP.binance.last||spot, it=[];
+  const ic=v=>v===true?["ok","✓"]:v===false?["no","✕"]:["na","–"], b=(t,cl)=>`<b${cl?` class="${cl}"`:""}>${t}</b>`;
+  // 1 Kontext / Regime
+  const M=gmEnsure(); let dv=null; if(dvol!=null && dvolHist.length>1) dv=dvol-dvolHist[dvolHist.length-2][1];
+  const gpos= M && M.hvl!=null && spot? spot>=M.hvl : null, ok1= dv==null? null : dir>0? dv<=0 : dv>0;
+  it.push(["Kontext / Regime", ok1, (dv==null? sp("DVOL fehlt") : sp("DVOL")+" "+b(fmtNum(dvol,1))+" "+b((dv>0?"+":"")+fmtNum(dv,1),dv>0?"neg":"pos")+" "+sp("seit gestern"))
+    +" · "+(gpos==null? sp("HVL fehlt") : sp(gpos? "über HVL: positives Gamma, Mean Reversion an Levels" : "unter HVL: negatives Gamma, Trend, nicht faden"))]);
+  // 2 Net Premium Flow
+  const nd=fpxDrift(60), ok2= nd.n? (dir>0? nd.net>0 : nd.net<0) : null;
+  it.push(["Net Premium Flow (60 Min.)", ok2, nd.n? b(sgn3(nd.net),cls3(nd.net))+" "+sp("Calls − Puts")+" · "+sp(nd.n+" Trades") : sp("keine Options-Trades im Zeitfenster")]);
+  // 3 Location
+  let best=null; for(const l of fpxLevels(3)){ const d=Math.abs(l.k-px); if(!best || d<best.d) best={...l,d}; }
+  const tol=Math.max(px*0.0012, FP.base*(+S.fpMul||2)*2), ok3= best && px? best.d<=tol : null;
+  it.push(["Location: an einem GEX-Level", ok3, best? sp(best.n)+" "+b("$"+fmtNum(best.k))+" · "+b(pct3((best.k/px-1)*100,2))+" "+sp("entfernt") : sp("keine Levels (Optionsdaten fehlen)")]);
+  // 4 Big Trade
+  const thr=+S.fpBt||250000, t3=fpxNow()-3*6e4; let nB=0, uB=0; for(const x of FPX.bt) if(x[0]>=t3 && x[4]>=thr && x[3]===dir){ nB++; uB+=x[4]; }
+  it.push(["Big Trade in Trade-Richtung (3 Min.)", nB>0, nB? b(nB+"×")+" "+b(fmtUsd(uB))+" "+sp(dir>0?"Käufe":"Verkäufe") : sp("kein Big Trade ab")+" "+b(fmtUsd(thr))]);
+  // 5 Footprint: gescheiterte Aggression der Gegenseite, dann belohnte Aggression in Trade-Richtung
+  const all=(o&&o.all)||[], n=all.length; let ok5=null, d5="";
+  if(!+S.fpEz) d5=sp("Effort-Zonen einschalten");
+  else if(n>=2){ const tz=(FPX.Z||[]).filter(z=>z.side===-dir && z.trap!=null && z.end==null && z.trap>=n-21); let dl=0; for(const v of all[n-2].lv.values()) dl+=v[1]-v[0];
+    ok5= tz.length>0 && dl*dir>0; d5=sp(dir>0?"gefangene Verkäufer":"gefangene Käufer")+" "+b(String(tz.length))+" · "+sp("Delta letzter Bar")+" "+b((dl>0?"+":"")+fmtNum(dl,2),cls3(dl)); }
+  else d5=sp("zu wenig Bars");
+  it.push(["Footprint: gescheiterte → belohnte Aggression", ok5, d5]);
+  const sc=it.filter(x=>x[1]===true).length;
+  const h=`<div class="chk-h"><span class="chk-sc ${sc===5?"pos":sc>=3?"warn":"neg"}">${sc}/5</span><span>${sp(dir>0?"Long-Idee":"Short-Idee")} · ${sp("volle Größe nur bei 5/5")}</span></div><ul class="chk">`
+    +it.map(([t,v,d])=>{ const [k,s]=ic(v); return `<li class="${k}"><span class="ic">${s}</span><div><div class="t">${t}</div><div class="d">${d}</div></div></li>`; }).join("")+"</ul>";
+  if(el.__h!==h){ el.__h=h; el.innerHTML=h; } }
+// Seite erweitern
+V3.footprint = V3.footprint.replace(ofWrap("fp-cv"), '<div class="form">'+seg3("k3","fpVb",[[0,"Zeit-Bars"],[1,"Vol ×1"],[2.5,"×2,5"],[5,"×5"],[10,"×10"]])+seg3("k3","fpEz",[[0,"Effort-Zonen aus"],[2,"Effort 2×"],[3,"3×"],[5,"5×"]])+seg3("k3","fpEma",[[0,"EMA aus"],[9,"EMA 9"],[21,"21"],[50,"50"]])+'</div>'
+  +'<div class="form">'+seg3("k3","fpBt",[[0,"Big Trades aus"],[100000,"≥ $100K"],[250000,"≥ $250K"],[500000,"≥ $500K"],[1000000,"≥ $1M"]])+seg3("k3","fpProf",[[0,"Profil aus"],["v","Profil sichtbar"],["ny","NY-Session"]])+seg3("k3","fpLv",[[0,"Levels aus"],[1,"Levels Kern"],[2,"Levels alle"]])+tog3("fpSot","Speed of Tape")+'</div>'
+  +'<div class="cards" id="fp-cards"></div>'+ofWrap("fp-cv")+'<div id="fp-sotw"><div class="ofwrap" style="height:108px;margin-top:6px"><canvas id="fp-sot"></canvas></div></div>');
+V3.footprint += P2("Aleks-Check","5/5-Checkliste: Kontext → Location → Net Premium Flow → Orderflow",'<div class="form">'+seg3("k3","fpDir",[["long","Long-Idee"],["short","Short-Idee"]])+'</div><div id="fp-chk"></div>'
+  +'<div class="note">Reihenfolge wie bei Aleks Rosme (CLC-Regel: Context, Location, Confirmation): erst Kontext und Level, dann der Net Premium Flow, zuletzt der Orderflow als Bestätigung. Effort-Zonen sind eine eigene, offen gerechnete Version (Erklärungen → Deep Effort Zones). Ein Hilfsmittel, kein Signal, keine Finanzberatung.</div>',"wide");
+const _R3fpX = R3.footprint; R3.footprint = (...a) => { _R3fpX(...a); const u=fpxVU();
+  $$('button[data-k="fpVb"]').forEach(b=>{ const v=+b.dataset.v; if(v){ const t=fmtNum(v*u)+" "+S.cur; if(b.textContent!==t) b.textContent=t; } });
+  const w=$("fp-sotw"); if(w) w.style.display=+S.fpSot?"":"none"; };
+const _ofFpX = OF_DRAW.footprint; OF_DRAW.footprint = () => { FPX.L=null; if(FPX.pend && fpxNow()-FPX.pend.t>1500) fpxFlush(); _ofFpX();
+  try{ fpxProfDraw(); fpxSotDraw(); fpxCards(); }catch(e){ console.error("FPX",e); } };
+document.head.insertAdjacentHTML("beforeend",`<style>
+.chk{list-style:none;margin:0;padding:8px 12px 12px;display:grid;gap:6px}
+.chk li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--panel-2)}
+.chk .ic{font-weight:800;width:18px;flex:none;text-align:center;font-family:var(--f-mono);font-size:14px;line-height:1.3}
+.chk li.ok .ic{color:var(--pos)} .chk li.no .ic{color:var(--neg)} .chk li.na .ic{color:var(--muted)}
+.chk li.ok{border-color:color-mix(in srgb,var(--pos) 45%,var(--line))}
+.chk .t{font-weight:600} .chk .d{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45} .chk .d b{color:var(--fg);font-family:var(--f-mono);font-weight:600} .chk .d b.pos{color:var(--pos)} .chk .d b.neg{color:var(--neg)}
+.chk-h{display:flex;align-items:center;gap:12px;padding:12px 12px 2px;color:var(--muted)}
+.chk-sc{font-family:var(--f-mono);font-size:1.7em;font-weight:700} .chk-sc.pos{color:var(--pos)} .chk-sc.neg{color:var(--neg)} .chk-sc.warn{color:var(--warn)}
+td.ir,.card .v.ir{color:#a78bfa} td.van,.card .v.van{color:#2dd4bf} td.cmp,.card .v.cmp{color:#facc15;font-weight:700}
+html[data-light] td.ir,html[data-light] .card .v.ir{color:#7c3aed} html[data-light] td.van,html[data-light] .card .v.van{color:#0d9488} html[data-light] td.cmp,html[data-light] .card .v.cmp{color:#a16207}
+</style>`);
 
 /* --- Market Profile (TPO) mit Composite-Volumenprofil und nPOCs aus dem Volumenprofil --- */
 const TPO = {k:"",at:0,kl:[]}; const TPV={dy:0,z:1,rh:8,hy:null,hx:null};
@@ -5554,7 +5787,7 @@ function dmLevels(M){ const L=[], add=(n,k,c,d,g,grp,gross)=>{ if(k!=null && isF
   add("1D Min",M.dMin,"","untere Grenze der erwarteten Tagesspanne (1σ)",null,"1d");
   for(const x of M.gex){ add("GEX "+x.n,x.k,"","Reaktionszone, Rang "+x.n+" nach Gamma",x.g,"gex",1); L[L.length-1].tri=(x.net>=0?"▼":"▲").repeat(x.n<=3?3:x.n<=6?2:1); }
   return L; }
-const dmCol = c => css(c==="pos"?"--pos":c==="neg"?"--neg":c==="warn"?"--warn":c==="maj"?"--major":"--muted");
+const dmCol = c => c==="ir"||c==="van"||c==="cmp"? LVC()[c] : css(c==="pos"?"--pos":c==="neg"?"--neg":c==="warn"?"--warn":c==="maj"?"--major":"--muted");
 // Tabelle (nach Kurs sortiert, mit Spot-Zeile); r = Umrechnung in BTC (nur IBIT)
 function dmTable(L, S0, r, pfx){ const rows=[...L].sort((a,b)=>b.k-a.k); let spotDone=false; const out=[];
   const spotRow=()=>`<tr style="background:${rgba3(css("--accent"),.1)}"><td class="l" style="font-weight:700;color:var(--accent)">Spot</td><td>${pfx(S0)}</td><td>–</td><td>–</td>${r?`<td>$${fmtNum(S0*r)}</td>`:""}<td class="l"></td></tr>`;
@@ -5619,8 +5852,8 @@ R3.gexmodel = (lb, lv) => {
   $("gm-cards").innerHTML = cardH("Call Resistance",M.cr!=null?pS(M.cr):"–",vs(M.cr),"pos")+cardH("Put Support",M.ps!=null?pS(M.ps):"–",vs(M.ps),"neg")+cardH("HVL (Flip)",M.hvl!=null?pS(M.hvl):"–",M.hvl!=null?vs(M.hvl):sp("kein Wechsel im Bereich"),"warn")
     +cardH("Intraday-Decke",M.cr0!=null?pS(M.cr0):"–",sp("Call Resistance 0DTE"),"pos")+cardH("Intraday-Boden",M.ps0!=null?pS(M.ps0):"–",sp("Put Support 0DTE"),"neg")+cardH("Gamma Wall 0DTE",M.gw0!=null?pS(M.gw0):"–",vs(M.gw0),"maj")
     +cardH("1D-Spanne",M.dMax!=null?fmtNum(M.dMin)+" – "+fmtNum(M.dMax):"–",M.sd?sp("±"+(M.sd*100).toFixed(2)+" % (1σ)"):"","")+cardH("GEX 1",M.gex[0]?pS(M.gex[0].k):"–",M.gex[0]?vs(M.gex[0].k):"","");
-  const on={core:+S.gmCore, "0dte":+S.gm0, gex:+S.gmGex, "1d":+S.gm1d}, acc=css("--accent");
-  const lvls=L.filter(l=>on[l.grp]).map(l=>[l.n+(l.tri?" "+l.tri:""), l.k, l.grp==="gex"? (l.tri&&l.tri[0]==="▲"? rgba3(css("--neg"),.85) : rgba3(css("--pos"),.85)) : dmCol(l.c), l.grp!=="core"]);
+  const on={core:+S.gmCore, "0dte":+S.gm0, gex:+S.gmGex, "1d":+S.gm1d, ir:+S.gmIr, van:+S.gmVf, cmp:+S.gmCmp}, acc=css("--accent");
+  const lvls=L.filter(l=>on[l.grp]).map(l=>[l.n+(l.tri?" "+l.tri:""), l.k, l.grp==="gex"? (l.tri&&l.tri[0]==="▲"? rgba3(css("--neg"),.85) : rgba3(css("--pos"),.85)) : dmCol(l.c), l.grp!=="core"&&l.grp!=="cmp"]);
   const tf=tfOf("gm","15"), x=CND[S.cur+tf]; loadTF(tf); if(x) liveTF(x,tf);
   if(x && x.t.length) ckDraw("c-gm","gm",x,tf,{levels:lvls, prof:keyLevels(lb,lv).g, vp:true, vol:true});
   const hs=[GM.t,S.cur,document.documentElement.dataset.skin].join("|"); if(GM.hs!==hs){ GM.hs=hs; $("gm-t").innerHTML=dmTable(L,spot,null,pS); }
@@ -5635,9 +5868,116 @@ const _R3cboeDM = R3.cboe; R3.cboe = (...a) => { _R3cboeDM(...a); const sym=S.cb
   const now=Date.now(), r=sym==="IBIT"? cbRatio(d) : null, hs=[sym,d.v,r?r.toFixed(2):0,document.documentElement.dataset.skin].join("|"); if(CBDM.hs===hs) return; CBDM.hs=hs;
   const dates=cbDates(d,now); if(!dates.length){ el.innerHTML=""; return; }
   const M=memoZ("cbdm|"+sym+"|"+d.v+"|"+dates.length, ()=>{ const ok=new Set(); for(const g of dates) for(const k of g.keys) ok.add(k);
-    const rows=d.rows.filter(q=>ok.has(q.e)), rows0=d.rows.filter(q=>dates[0].keys.has(q.e)); return dailyModel(rows,rows0,d.spot,100,Math.min(d.t,now),d.iv30? d.iv30/100*Math.sqrt(1/252) : null); });
+    const rows=d.rows.filter(q=>ok.has(q.e)), rows0=d.rows.filter(q=>dates[0].keys.has(q.e)); return dailyModel(rows,rows0,d.spot,100,Math.min(d.t,now),d.iv30? d.iv30/100*Math.sqrt(1/252) : null, d); });
   el.innerHTML = dmTable(dmLevels(M), d.spot, r, pf); };
 document.head.insertAdjacentHTML("beforeend",`<style>#nd-tr .form{border-top:1px solid var(--line)}</style>`);
+
+
+/* ====================== Aleks-Levels: Implied Range, Vanna-Flip, Compounded Levels ======================
+   Implied Range = erwartete Spanne aus der ATM-IV des nächsten Verfalls (rolling um den Kurs, anchored um den Kurs zu Beginn des Zyklus), ±1σ und ±2σ.
+   Vanna-Flip = Kurs, an dem die Netto-Vanna der Dealer das Vorzeichen wechselt (gleiche Annahme wie beim GEX: Dealer long Calls, short Puts).
+   Compounded = dieselbe Zone in zwei Dealer-Büchern (BTC: Deribit × IBIT; CBOE: QQQ × NDX → NQ, SPY × SPX → ES). */
+S.gmIr??=1; S.gmIrM??="a"; S.gmVf??=1; S.gmCmp??=1; S.cmpTolB??=0.5; S.cmpP??="nq"; S.cmpTol??=0.15;
+// Netto-Dealer-Vanna bei anderem Kurs X ($ Delta je Vola-Punkt)
+function vannaProf(rows, S0, mult, t0, w, n){
+  const R=[], tMin=0.25/(365*24), lim=Math.max(0.35,w*1.6);
+  for(const r of rows){ if(!(r.oi>0) || !(r.iv>0) || r.expTs<=t0 || Math.abs(r.k/S0-1)>lim) continue;
+    const T=Math.max((r.expTs-t0)/YEAR,tMin), sg=Math.min(r.iv,3), sT=sg*Math.sqrt(T); R.push([r.k, sT, sg*sg*T/2, (r.cp==="C"?1:-1)*r.oi*mult*0.01, sg]); }
+  const out=[];
+  for(let i=0;i<n;i++){ const X=S0*(1-w+2*w*i/(n-1)); let tot=0; for(const q of R){ const d1=(Math.log(X/q[0])+q[2])/q[1]; if(d1>-9 && d1<9){ const d2=d1-q[1]; tot+=q[3]*(-npdf(d1)*d2/q[4])*X; } } out.push([X,tot]); }
+  return out; }
+// CBOE: Eröffnung und Vortagesschluss mitnehmen (für die anchored Implied Range)
+const _cbPrepX = cbPrep; cbPrep = function(j){ const p=_cbPrepX(j), m=(j&&j.meta)||{}; p.open=+m.open||null; p.prev=+m.prev_day_close||(p.spot&&p.chg? p.spot-p.chg : null); return p; };
+const _dmX = dailyModel;
+dailyModel = function(rowsAll, rows0, S0, mult, t0, sd, cbd){ const M=_dmX(rowsAll, rows0, S0, mult, t0, sd);
+  try{ M.vf=flipOf(vannaProf(rowsAll,S0,mult,t0,0.15,121),S0); }catch(e){ M.vf=null; }
+  // Front-Verfall für die Implied Range (bei weniger als 1 Stunde Restlaufzeit der nächste)
+  const ex=[...new Set(rowsAll.filter(r=>r.expTs>t0).map(r=>r.expTs))].sort((a,b)=>a-b); let eF=ex[0]; if(eF!=null && eF-t0<3600e3 && ex[1]!=null) eF=ex[1];
+  M.eF=eF!=null? eF : null; M.ivF=eF!=null? atmIvOf(rowsAll.filter(r=>r.expTs===eF),S0) : null; M.S0=S0; M.t0=t0; M.mult=mult; M.cb=cbd? {open:cbd.open||null, prev:cbd.prev||null} : null;
+  return M; };
+// Ankerkurs für Krypto: Kurs zu Beginn des 0DTE-Zyklus (Binance Perp, 1-Minuten-Kerze)
+const IRA = {};
+function irAnchorPx(ts){ const k=S.cur+"|"+ts, o=IRA[k]; if(o && (o.px!=null || Date.now()-o.at<60e3)) return o.px; IRA[k]={px:null, at:Date.now()};
+  const c=FP.cur===S.cur? FP.c.get(Math.floor(ts/6e4)*6e4) : null; if(c){ IRA[k].px=c.o; return c.o; }
+  getJ3(`https://fapi.binance.com/fapi/v1/klines?symbol=${S.cur}USDT&interval=1m&startTime=${ts}&limit=1`).then(r=>{ if(Array.isArray(r) && r.length && +r[0][0]<ts+6e4){ IRA[k].px=+r[0][1]; scheduleRender(); } });
+  return null; }
+function irOf(M){ if(!M || !(M.ivF>0) || M.eF==null) return null; const t0=M.t0, sr=M.ivF*Math.sqrt(Math.max(M.eF-t0,15*60e3)/YEAR), out={r:{c:M.S0, s:sr}, a:null};
+  if(M.mult===1){ if(M.eF-t0<=DAY){ const tA=M.eF-DAY, A=irAnchorPx(tA); if(A) out.a={c:A, s:M.ivF*Math.sqrt(DAY/YEAR), t:tA}; } }
+  else if(M.cb){ const p=nyParts(M.eF), op=nyTs(+p.year,+p.month-1,+p.day,9,30,0);
+    if(M.cb.open && t0>=op && t0<M.eF) out.a={c:M.cb.open, s:M.ivF*Math.sqrt((M.eF-op)/YEAR), t:op};
+    else if(M.cb.prev) out.a={c:M.cb.prev, s:sr, t:null}; }
+  return out; }
+const irPick = M => { const ir=irOf(M); if(!ir) return null; const a=(S.gmIrM||"a")==="a" && ir.a; return {x:a? ir.a : ir.r, tag:a? "anchored" : "rolling"}; };
+// Zonen, in denen Levels aus zwei Büchern zusammenfallen
+function cmpZones(A, B, tol){ const P=[];
+  for(const a of A) for(const b of B) if(Math.abs(a.k-b.k)<=tol) P.push({lo:Math.min(a.k,b.k), hi:Math.max(a.k,b.k), na:[a], nb:[b]});
+  P.sort((x,y)=>x.lo-y.lo); const Z=[];
+  for(const p of P){ const z=Z[Z.length-1];
+    if(z && p.lo<=z.hi+tol*0.5){ z.hi=Math.max(z.hi,p.hi); for(const x of p.na) if(!z.na.includes(x)) z.na.push(x); for(const x of p.nb) if(!z.nb.includes(x)) z.nb.push(x); }
+    else Z.push({lo:p.lo, hi:p.hi, na:[...p.na], nb:[...p.nb]}); }
+  for(const z of Z){ z.k=(z.lo+z.hi)/2; z.g=z.na.concat(z.nb).reduce((s,x)=>s+Math.abs(x.g||0),0); }
+  return Z; }
+// CBOE: Daily Model je Symbol (alle Verfälle, Intraday-Levels aus dem nächsten Verfall)
+function cbDM(d){ return memoZ("cmpdm|"+d.sym+"|"+d.v, ()=>{ const now=Date.now(), dates=cbDates(d,now); if(!dates.length) return null; const ok=new Set(); for(const g of dates) for(const k of g.keys) ok.add(k);
+  const rows=d.rows.filter(q=>ok.has(q.e)), rows0=d.rows.filter(q=>dates[0].keys.has(q.e)); return dailyModel(rows,rows0,d.spot,100,Math.min(d.t,now),d.iv30? d.iv30/100*Math.sqrt(1/252) : null, d); }); }
+const CMP_KEEP = l => l.grp==="core" || l.grp==="0dte" || l.grp==="gex" || l.grp==="van";
+// nur Hauptlevels bilden Compounded-Zonen (GEX 1–10 liegen am Geld zu dicht beieinander)
+const CMP_MAJ = l => l.grp==="core" || l.grp==="0dte" || l.grp==="van" || (l.grp==="gex" && +String(l.n).replace("GEX ","")<=3);
+// BTC: Deribit-Levels × IBIT-Levels (in BTC umgerechnet)
+function cmpBtc(M, L){ if(S.cur!=="BTC") return null; cbLoad("IBIT"); const d=CB.d.IBIT; if(!d) return null; const r=cbRatio(d); if(!r) return null; const MI=cbDM(d); if(!MI) return null;
+  const A=L.filter(CMP_MAJ).map(l=>({n:l.n, k:l.k, g:l.g})), B=_dmlX(MI).filter(CMP_MAJ).map(l=>({n:"IBIT "+l.n, k:l.k*r, g:l.g}));
+  if(MI.vf!=null) B.push({n:"IBIT Vanna-Flip", k:MI.vf*r, g:null});
+  return cmpZones(A, B, (+S.cmpTolB||0.5)/100*M.S0); }
+const _dmlX = dmLevels;
+dmLevels = function(M){ const L=_dmlX(M); if(!M) return L; const add=(n,k,c,d,g,grp,gross)=>{ if(k!=null && isFinite(k)) L.push({n,k,c,d,g,grp,gross}); };
+  add("Vanna-Flip",M.vf,"van","Netto-Vanna der Dealer wechselt das Vorzeichen: auf der einen Seite kaufen Dealer bei fallender Vola nach, auf der anderen verkaufen sie",null,"van");
+  const ip=irPick(M); if(ip){ const x=ip.x; for(const [n,f] of [["IR +2σ",2],["IR +1σ",1],["IR −1σ",-1],["IR −2σ",-2]]) add(n,x.c*Math.exp(f*x.s),"ir","Implied Range "+ip.tag+" (0DTE-ATM-IV "+(M.ivF*100).toFixed(1)+" %)",null,"ir"); }
+  M._cmp=null;
+  if(M.mult===1 && S.cur==="BTC" && +S.gmCmp){ const Z=cmpBtc(M,L); M._cmp=Z; if(Z) for(const z of Z) add("★ Compounded",z.k,"cmp","Deribit: "+z.na.map(x=>x.n).join(", ")+" · "+z.nb.map(x=>x.n).join(", "),z.g||null,"cmp",1); }
+  return L; };
+// Seite GEX Daily Model: Schalter, Karten, Tabelle der Compounded Levels
+V3.gexmodel = V3.gexmodel.replace(tog3("gm1d","1D-Spanne"), tog3("gm1d","1D-Spanne")+tog3("gmIr","Implied Range")+seg3("k3","gmIrM",[["a","anchored"],["r","rolling"]])+tog3("gmVf","Vanna-Flip")+tog3("gmCmp","Compounded (IBIT)"));
+V3.gexmodel += P2("Compounded Levels","dieselbe Zone in zwei Dealer-Büchern: Deribit und IBIT (in BTC umgerechnet)",'<div class="form"><span class="lbl3">Toleranz</span>'+seg3("k3","cmpTolB",[[0.25,"±0,25 %"],[0.5,"±0,5 %"],[1,"±1 %"]])+'</div><div id="gm-cmp"></div>'
+  +'<div class="note">Liegt ein Deribit-Hauptlevel (Call Resistance, Put Support, HVL, 0DTE-Levels, GEX 1–3, Vanna-Flip) in derselben Zone wie ein IBIT-Hauptlevel, hedgen zwei Dealer-Bücher am selben Ort. Für Aleks Rosme sind solche Zonen die wichtigsten Levels des Tages („bread and butter“). IBIT-Strikes liegen in BTC gerechnet weit auseinander, daher ist die Toleranz größer als bei QQQ × NDX. Nur für BTC.</div>',"wide");
+const _R3gmX = R3.gexmodel; R3.gexmodel = (lb, lv) => { _R3gmX(lb, lv); const M=GM.M, el=$("gm-cards"); if(!lb.length || !M || !el || !spot) return;
+  const pS=v=>"$"+fmtNum(v), vs=x=>x==null?"":sp(pct3((x/spot-1)*100,2)+" vom Spot"), ip=irPick(M);
+  el.insertAdjacentHTML("beforeend", cardH("Vanna-Flip",M.vf!=null?pS(M.vf):"–",M.vf!=null?vs(M.vf):sp("kein Wechsel im Bereich"),"van")
+    + cardH("Implied Range ±1σ", ip? fmtNum(ip.x.c*Math.exp(-ip.x.s))+" – "+fmtNum(ip.x.c*Math.exp(ip.x.s)) : "–", ip? sp(ip.tag)+" "+sp("±2σ "+fmtNum(ip.x.c*Math.exp(-2*ip.x.s))+" – "+fmtNum(ip.x.c*Math.exp(2*ip.x.s))) : sp("0DTE-IV fehlt"), "ir"));
+  const t=$("gm-cmp"); if(!t) return; let h;
+  if(S.cur!=="BTC") h='<div class="empty" style="padding:14px 12px;color:var(--muted)">Nur für BTC: dafür werden die IBIT-Optionen (CBOE) gebraucht.</div>';
+  else if(!+S.gmCmp) h='<div class="empty" style="padding:14px 12px;color:var(--muted)">Compounded (IBIT) ist ausgeschaltet.</div>';
+  else if(!M._cmp) h='<div class="empty" style="padding:14px 12px;color:var(--muted)">Lade IBIT-Daten und den BTC-Kurs zur IBIT-Zeit …</div>';
+  else if(!M._cmp.length) h='<div class="empty" style="padding:14px 12px;color:var(--muted)">Gerade keine gemeinsame Zone in der Toleranz.</div>';
+  else h=tbl3(["Zone","Mitte","vs. Spot","Deribit","IBIT","GEX (brutto)"], [...M._cmp].sort((a,b)=>b.k-a.k).map(z=>`<tr><td class="l cmp">★ ${fmtNum(z.lo)} – ${fmtNum(z.hi)}</td><td>$${fmtNum(z.k)}</td><td>${pct3((z.k/spot-1)*100,2)}</td><td class="l">${z.na.map(x=>esc(x.n)).join(", ")}</td><td class="l">${z.nb.map(x=>esc(x.n)).join(", ")}</td><td>${z.g? fmtUsd(z.g) : "–"}</td></tr>`),"free");
+  if(t.__h!==h){ t.__h=h; t.innerHTML=h; } };
+// Seite CBOE: Compounded Levels ETF × Index, umgerechnet in Future-Punkte
+V3.cboe += P2("Compounded Levels",'<span>ETF × Index, umgerechnet in Future-Punkte</span>','<div class="form">'+seg3("k3","cmpP",[["off","Aus"],["nq","QQQ × NDX → NQ"],["es","SPY × SPX → ES"]])+'<span class="lbl3">Toleranz</span>'+seg3("k3","cmpTol",[[0.1,"±0,1 %"],[0.15,"±0,15 %"],[0.25,"±0,25 %"]])+num3("cmp-fut","",0.25,"Future-Kurs jetzt",110)+'</div><div class="cards" id="cmp-cards"></div><div id="cmp-t"></div>'
+  +'<div class="note">Wie bei Aleks Rosme: die GEX-Levels von QQQ und NDX (bzw. SPY und SPX) morgens in Future-Punkte umrechnen; wo beide Bücher ein Level in derselben Zone haben, ist es ein Compounded Level (★, höchste Priorität). ETF-Levels werden über das Kursverhältnis in Index-Punkte umgerechnet. Für NQ bzw. ES den aktuellen Future-Kurs eintragen: umgerechnet wird über Future ÷ Index (CBOE-Kurse 15 Min. verzögert, daher kleine Abweichung möglich). Tabelle: Kern, 0DTE, GEX 1–10 und Vanna-Flip; ★-Zonen nur aus den Hauptlevels (Kern, 0DTE, GEX 1–3, Vanna-Flip).</div>',"wide");
+const CMP = {sig:""};
+function cmpRender(){ const el=$("cmp-t"), cd=$("cmp-cards"); if(!el) return; const P=S.cmpP||"nq";
+  if(P==="off"){ if(el.innerHTML) el.innerHTML=""; if(cd) cd.innerHTML=""; CMP.sig=""; return; }
+  const [ea,ix,fu]=P==="es"? ["SPY","SPX","ES"] : ["QQQ","NDX","NQ"], fk=P==="es"?"cmpFutES":"cmpFutNQ", inp=$("cmp-fut");
+  if(inp){ inp.placeholder=fu; if(document.activeElement!==inp){ const v=S[fk]? String(S[fk]) : ""; if(inp.value!==v) inp.value=v; } }
+  cbLoad(ea); cbLoad(ix); const A=CB.d[ea], B=CB.d[ix];
+  if(!A || !B){ const m=CB.err[ea]||CB.err[ix]||("Lade "+ea+" und "+ix+" …"); el.innerHTML=`<div class="empty" style="padding:14px 12px;color:var(--muted)">${m}</div>`; if(cd) cd.innerHTML=""; CMP.sig=""; return; }
+  const fut=+S[fk]||0, sig=[P,A.v,B.v,fut,+S.cmpTol,document.documentElement.dataset.skin].join("|"); if(CMP.sig===sig) return;
+  const MA=cbDM(A), MB=cbDM(B); if(!MA || !MB){ el.innerHTML='<div class="empty" style="padding:14px 12px;color:var(--muted)">Kein offener Verfall gefunden.</div>'; return; } CMP.sig=sig;
+  const ratio=B.spot/A.spot, fr=fut? fut/B.spot : null, tol=(+S.cmpTol||0.15)/100*B.spot;
+  const LA=_dmlX(MA).filter(CMP_KEEP).map(l=>({n:ea+" "+l.n, src:ea, k0:l.k, k:l.k*ratio, g:l.g, c:l.c, maj:CMP_MAJ(l)})), LB=_dmlX(MB).filter(CMP_KEEP).map(l=>({n:ix+" "+l.n, src:ix, k0:l.k, k:l.k, g:l.g, c:l.c, maj:CMP_MAJ(l)}));
+  if(MA.vf!=null) LA.push({n:ea+" Vanna-Flip", src:ea, k0:MA.vf, k:MA.vf*ratio, g:null, c:"van", maj:true}); if(MB.vf!=null) LB.push({n:ix+" Vanna-Flip", src:ix, k0:MB.vf, k:MB.vf, g:null, c:"van", maj:true});
+  const Z=cmpZones(LA.filter(l=>l.maj), LB.filter(l=>l.maj), tol), inZ=new Set(); for(const z of Z) for(const x of z.na.concat(z.nb)) inZ.add(x);
+  const fF=v=>fr? fmtNum(v*fr,2) : "–", near=[...Z].sort((a,b)=>Math.abs(a.k-B.spot)-Math.abs(b.k-B.spot)).slice(0,4);
+  if(cd) cd.innerHTML = near.map(z=>cardH("★ Compounded", fmtNum(z.k,0)+" "+ix, (fr? sp("≈ "+fmtNum(z.k*fr,2)+" "+fu)+" " : "")+sp(pct3((z.k/B.spot-1)*100,2)), "cmp")).join("")
+    + cardH("Umrechnung", "1 "+ea+" = "+fmtNum(ratio,3)+" "+ix, fr? sp("1 "+ix+" = "+fmtNum(fr,4)+" "+fu) : sp(fu+"-Kurs eintragen"), "")
+    + (Z.length? "" : cardH("★ Compounded","–",sp("keine gemeinsame Zone in der Toleranz"),""));
+  const rows=[...LA,...LB].sort((a,b)=>b.k-a.k), out=[]; let spotDone=false;
+  const spotRow=()=>`<tr style="background:${rgba3(css("--accent"),.1)}"><td class="l" style="font-weight:700;color:var(--accent)">Spot</td><td class="l">${ix}</td><td>${fmtNum(B.spot,2)}</td><td>${fmtNum(B.spot,2)}</td><td>${fr? fmtNum(fut,2) : "–"}</td><td>–</td><td>–</td></tr>`;
+  for(const l of rows){ if(!spotDone && l.k<B.spot){ out.push(spotRow()); spotDone=true; } const st=inZ.has(l);
+    out.push(`<tr${st?` style="background:${rgba3(LVC().cmp,.12)}"`:""}><td class="l ${st?"cmp":l.c==="maj"?"maj":l.c}">${st?"★ ":""}${esc(l.n.slice(l.src.length+1))}</td><td class="l">${l.src}</td><td>${fmtNum(l.k0,2)}</td><td>${fmtNum(l.k,2)}</td><td>${fF(l.k)}</td><td>${pct3((l.k/B.spot-1)*100,2)}</td><td>${l.g==null?"–":fmtUsd(Math.abs(l.g))}</td></tr>`); }
+  if(!spotDone) out.push(spotRow());
+  el.innerHTML = tbl3(["Level","Quelle","Strike","≈ "+ix,"≈ "+fu,"vs. Spot","GEX"], out, "free"); }
+const _R3cboeCmp = R3.cboe; R3.cboe = (...a) => { _R3cboeCmp(...a); try{ cmpRender(); }catch(e){ console.error("CMP",e); } };
+document.addEventListener("change",e=>{ if(!e.target || e.target.id!=="cmp-fut") return; S[S.cmpP==="es"?"cmpFutES":"cmpFutNQ"]=+e.target.value||0; save(); CMP.sig=""; render(); });
 
 /* ====================== Charm-Heatmap (wie Quant Data) ======================
    Tabelle Strike × Verfall mit der Charm-Exposure (CHEX = $ Delta-Drift je Tag, Dealer-Konvention: long Calls, short Puts).
@@ -6581,6 +6921,15 @@ const DOCS=[["Implizite Volatilität (IV)","Die Erwartung des Marktes, wie stark
   ["Basis / Funding","Basis = Aufschlag des Futures auf den Spot, annualisiert. Funding = Zahlung zwischen Long und Short beim Perp. Hoch positiv = Longs überhebelt."],["Liquidationen / Long-Short","Zwangsschließungen gehebelter Positionen. Cluster markieren oft lokale Hochs und Tiefs. Long/Short-Ratio zeigt die Positionierung der Konten."],
   ["Strategie-Engine, Backtest, Delta-Hedge","Die Engine sucht zur Meinung die beste Struktur. Der Backtest bewertet einen Trade mit Black-76 auf historischen Kursen und DVOL. Der Delta-Hedge-Simulator zeigt, ob Gamma-Scalping im Zeitraum verdient hätte."],
   ["Quant / ML","Richtungsmodell (logistische Regression, 1 h), Kalibrierung, Regime-Wahrscheinlichkeiten und Anomalie-Erkennung (Isolation Forest). Signale sind Hinweise, keine Garantie."]];
+DOCS.push(["Deep Effort Zones (Footprint)","Eigene, offen gerechnete Version der Effort-Zonen, die Aleks Rosme in Deepcharts nutzt. Effort-Zone = Preisbereich in einem Bar, in dem außergewöhnlich viel aggressives Volumen in eine Richtung lief: Volumen je Preisstufe mindestens 2×, 3× oder 5× (einstellbar) so hoch wie der Durchschnitt aller Preisstufen der letzten 300 Bars und mindestens 30 % Delta-Überhang. Gestrichelt = aktiv (Käufer-Zone wirkt als Unterstützung, Verkäufer-Zone als Widerstand). Schließt ein Bar auf der anderen Seite der Zone, sind die Aggressoren gefangen (gelber Rahmen): Treibstoff für die Gegenseite. Holt der Kurs die Zone per Schlusskurs zurück, endet sie. Nutzung wie bei Aleks: Entry erst, wenn die Gegenseite die Zone mit Aggression überrennt, Stop hinter die Zone, beim Nachziehen hinter neue Effort-Zonen."],
+  ["Speed of Tape","Tempo des Bands: gehandeltes Volumen je Sekunde (Binance Perp). Der Streifen unter dem Footprint zeigt die letzten 3 Minuten Sekunde für Sekunde (Farbe = Käufer oder Verkäufer in der Mehrheit, kräftig ab 2× Durchschnitt, gestrichelt = Durchschnitt der letzten 10 Minuten, durchgezogen = 2× Durchschnitt). Die Zeile Tempo/s im Footprint zeigt je Bar die schnellste Sekunde, gelb ab 2× des Medians der letzten Stunde. Bei Aleks bestätigt ein plötzlich schnelles Band am Level, dass die Aggression echt ist."],
+  ["Big Trades","Große Taker-Orders: Trades derselben Millisekunde und Seite werden zusammengefasst (wie eine Market-Order, die mehrere Preise frisst). Kreise im Footprint, Größe nach Dollar-Wert, grün = Kauf, rot = Verkauf. Bei Aleks der erste Filter, der Footprint der zweite."],
+  ["Volumen-Bars","Jeder Bar schließt nach einer festen Menge gehandelter Coins statt nach Zeit, wie Aleks' 500er-Volumen-Chart auf NQ. Sekundengenau ab dem Öffnen der Seite und für nachgeladene Trades, ältere Daten aus 1-Minuten-Bausteinen (dort kann ein Bar etwas größer werden)."],
+  ["Profil, POC, VAH, VAL im Footprint","Volumen-Profil rechts neben der Preisachse, je Preisstufe aufgeteilt in Verkäufe (rot) und Käufe (grün). Sichtbar = alle Bars im Bild, NY-Session = seit 9:30 New York. POC = meistes Volumen, VAH und VAL = Grenzen der Value Area (70 % des Volumens)."],
+  ["Implied Range","Erwartete Spanne aus der ATM-IV des nächsten Verfalls (0DTE): ±1σ und ±2σ. Rolling = um den aktuellen Kurs mit der restlichen Laufzeit. Anchored = um den Kurs zu Beginn des Zyklus mit der ganzen Laufzeit (Krypto: Start des 0DTE-Zyklus um 08:00 UTC; CBOE: Eröffnung um 9:30 New York, vorher der Vortagesschluss). Die ±2σ-Linien markieren bei Aleks oft Hoch oder Tief des Tages."],
+  ["Vanna-Flip","Kurs, an dem die Netto-Vanna der Dealer das Vorzeichen wechselt (gleiche Annahme wie beim GEX: Dealer long Calls, short Puts). Vanna = wie sich das Delta ändert, wenn die implizite Vola steigt oder fällt. Fällt die Vola, kaufen Dealer bei positiver Vanna nach (Rückenwind für Longs), steigt sie, verkaufen sie. Aleks nutzt den Vanna-Flip zusammen mit GEX-Levels als Ziel oder Wendepunkt."],
+  ["Compounded Levels","Zone, die in zwei Dealer-Büchern gleichzeitig ein wichtiges Level ist: BTC = Deribit und IBIT (in BTC umgerechnet), CBOE = QQQ und NDX (→ NQ) oder SPY und SPX (→ ES). Für Aleks die stärksten Levels des Tages. Toleranz einstellbar. Für die Umrechnung in NQ oder ES den aktuellen Future-Kurs eintragen."],
+  ["Aleks-Check (5/5)","Checkliste nach Aleks Rosme auf der Footprint-Seite: 1. Kontext/Regime (DVOL fällt = Rückenwind für Longs, steigt = eher Shorts; über HVL positives Gamma, darunter negatives), 2. Net Premium Flow der letzten 60 Minuten in Trade-Richtung (Filter wie im Net Drift), 3. Kurs an einem GEX-Level (Zone), 4. Big Trade in Trade-Richtung in den letzten 3 Minuten, 5. Footprint: gefangene Gegenseite (gescheiterte Aggression) und Delta des letzten Bars in Trade-Richtung (belohnte Aggression). Volle Größe nur bei 5/5. Ein Hilfsmittel, kein Signal."]);
 V3.docs = P2("Erklärungen","alle Kennzahlen kurz erklärt",'<div class="docs">'+DOCS.map(([h,t])=>`<details><summary>${h}</summary><p>${t}</p></details>`).join("")+'</div><div class="note">Keine Finanzberatung. Alle Daten aus öffentlichen Börsen-Schnittstellen.</div>',"wide");
 NB3.add("docs"); R3.docs=()=>{};
 
